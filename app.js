@@ -455,16 +455,20 @@
         })
       };
     }
-    var grens = staat.rekenNiveau <= 1 ? 10 : 20;
-    var stap = kies(grens === 10 ? [1, 1, -1, 2] : [1, -1, 2, 2, -2, 5]);
+    // Getallenrij. Meestal verder tellen met stappen van 1, tot 20, 50 of 100 naar het rekenniveau.
+    // Terugtellen blijft onder de 10 of 20, sprongen van 2 komen pas vanaf niveau 3 en blijven onder de 20.
+    var stap = kies(staat.rekenNiveau >= 3 ? [1, 1, 1, 1, -1, 2] : [1, 1, 1, -1]);
+    var grens = stap === 1 ? getalMax() : (staat.rekenNiveau <= 1 ? 10 : 20);
     var start, getallen = [], n;
     do {
       start = Math.floor(Math.random() * (grens + 1));
       n = start + stap * 4;
-    } while (n < 0 || n > (stap === 5 ? 50 : grens) || start < 0);
+    } while (n < 0 || n > grens);
     for (var g = 0; g < 4; g++) getallen.push(start + stap * g);
     var fout = [n + 1, n - 1, n + stap, n - stap].filter(function (x) { return x >= 0 && x !== n; });
-    fout = schud(fout.filter(function (x, i2) { return fout.indexOf(x) === i2; })).slice(0, 2);
+    // bij terugtellen naar 0 valt er een fout antwoord af: dan aanvullen, zodat er altijd drie keuzes staan
+    fout = schud(fout.filter(function (x, i2) { return fout.indexOf(x) === i2; })).concat([n + 2, n + 3]);
+    fout = fout.filter(function (x, i2) { return fout.indexOf(x) === i2; }).slice(0, 2);
     return {
       soort: 'reeks',
       rij: getallen.map(function (x) { return '<span class="getal">' + x + '</span>'; }),

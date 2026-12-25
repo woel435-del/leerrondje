@@ -194,3 +194,6 @@ td { padding: .35rem .6rem .35rem 0; border-top: 1px solid var(--rand); vertical
 .punt.goed::before { background: var(--groen); border-color: var(--groen); }
 .punt.fout::before { background: var(--rood); border-color: var(--rood); opacity: .45; }
 .punt.toon::before { background: var(--blauw); border-color: var(--blauw); }
+
+/* getallenrij: ook 100 past in een tegel */
+.tegel .getal { font-size: clamp(1.4rem, 5vw, 2.3rem); }
