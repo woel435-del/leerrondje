@@ -16,7 +16,8 @@
     var letters = {};
     ALLE_KLANKEN.forEach(function (k) { letters[k] = true; });
     // Een nieuw kind begint op 'normaal'; de waarden hieronder horen daarbij (zie GRADEN).
-    return { letters: letters, graad: 'normaal', rekenNiveau: 2, rekenTop: 3, rekenAuto: true, dierNiveau: 2, taalGraad: 2, puzzelGraad: 2, onderdelen: { klok: true, geld: true, getallen: true, lijn: true }, kasteel: { dingen: { kat: [50, 88] }, binnen: {}, vrij: ['kat'], kant: 'buiten', op: {}, draagt: [], level: 1 }, zacht: true, maatje: '', held: 'prinses', items: {}, log: [], dagen: {}, stem: '', tempo: 0.7 };
+    return { letters: letters, graad: 'normaal', rekenNiveau: 2, rekenTop: 3, rekenAuto: true, dierNiveau: 2, taalGraad: 2, puzzelGraad: 2, onderdelen: { klok: true, geld: true, getallen: true, lijn: true }, wereld: 'kasteel', kasteel: { dingen: { kat: [50, 88] }, binnen: {}, vrij: ['kat'], kant: 'buiten', op: {}, draagt: [], level: 1 },
+      burcht: { dingen: { hond: [50, 88] }, binnen: {}, vrij: ['hond'], kant: 'buiten', op: {}, draagt: [], level: 1 }, zacht: true, maatje: '', held: 'prinses', items: {}, log: [], dagen: {}, stem: '', tempo: 0.7 };
   }
   function laad() {
     try {
@@ -735,8 +736,8 @@
     rondje.deel = Math.max(nu, vorig);
     return '<header class="kop"><button class="stop" id="stop" aria-label="Stoppen">' + IK.kruis + '</button>' +
       '<div class="baan"><div class="balk"><div class="vulling" style="width:' + (vorig * 100).toFixed(1) + '%"></div></div>' +
-      '<span class="maatje" id="maatje" data-naar="' + rondje.deel.toFixed(3) + '" style="left:' + baanPlek(vorig) + '"><span class="maatjein' + (maatje()[0] === 'eenhoorn' ? ' recht' : '') + '">' + maatje()[1] + '</span></span>' +
-      '<span class="doel">' + IK.kasteel + '</span></div></header>';
+      '<span class="maatje" id="maatje" data-naar="' + rondje.deel.toFixed(3) + '" style="left:' + baanPlek(vorig) + '"><span class="maatjein' + (W.kijktRechts.indexOf(maatje()[0]) >= 0 ? ' recht' : '') + '">' + maatje()[1] + '</span></span>' +
+      '<span class="doel">' + W.doel + '</span></div></header>';
   }
   function loopMaatje() {
     var m = $('#maatje'), v = $('.vulling');
@@ -803,7 +804,7 @@
       fig.classList.add(!goed ? 'troost' : rondje.reeks % 3 === 0 ? 'dans' : 'juich');
       for (i = 0; goed && i < 3; i++) {
         var hart = document.createElement('span');
-        hart.className = 'meevonk'; hart.innerHTML = i === 1 ? IK.ster : IK.hart;
+        hart.className = 'meevonk'; hart.innerHTML = i === 1 ? IK.ster : W.vonk;
         hart.style.setProperty('--dx', ((i - 1) * 1.5).toFixed(1) + 'em');
         hart.style.setProperty('--dy', (-2.6 - (i % 2) * 0.8).toFixed(1) + 'em');
         hart.style.animationDelay = (i * 0.08).toFixed(2) + 's';
@@ -1245,7 +1246,8 @@
   // Eigen tekeningen, van top tot teen, met losse delen die bewegen (knipperen, zwaaien, kwispelen).
   // De prinses of de prins is het gezicht van de app: 'staat.held' bepaalt wie van de twee.
   // ---- losse dingen die de prinses of prins ook kan dragen ----
-  function draagt(id) { var k = typeof staat === 'object' && staat && staat.kasteel; return !!(k && k.draagt && k.draagt.indexOf(id) >= 0); }
+  function ks() { return staat[staat.wereld] || staat.kasteel; }   // de inrichting van de wereld die nu aan staat
+  function draagt(id) { var k = typeof staat === 'object' && staat && ks(); return !!(k && k.draagt && k.draagt.indexOf(id) >= 0); }
   var KROON = '<path d="M37 14 L38.5 0 L45 8 L50 -3 L55 8 L61.5 0 L63 14 Z" fill="#ffd166" stroke="#e0a100" stroke-width="1" stroke-linejoin="round"/>' +
     '<rect x="36.5" y="11.5" width="27" height="4" rx="1.5" fill="#ffbf3c" stroke="#e0a100" stroke-width=".7"/>' +
     '<circle cx="38.5" cy="0" r="1.7" fill="#fff" stroke="#e0a100" stroke-width=".5"/><circle cx="50" cy="-3" r="1.9" fill="#fff" stroke="#e0a100" stroke-width=".5"/><circle cx="61.5" cy="0" r="1.7" fill="#fff" stroke="#e0a100" stroke-width=".5"/>' +
@@ -1358,7 +1360,7 @@
       '<g fill="#fff" opacity=".9"><path d="M84 58 l1.3 3 3.2 .4 -2.4 2.2 .7 3.2 -2.8 -1.6 -2.8 1.6 .7 -3.2 -2.4 -2.2 3.2 -.4 Z"/><path d="M110 62 l1.3 3 3.2 .4 -2.4 2.2 .7 3.2 -2.8 -1.6 -2.8 1.6 .7 -3.2 -2.4 -2.2 3.2 -.4 Z"/><circle cx="97" cy="71" r="1.5"/><circle cx="123" cy="56" r="1.5"/><circle cx="74" cy="72" r="1.3"/></g></svg>';
   }
   // de prinses of de prins in bed: alleen het hoofd op het kussen en de deken met een bobbel, precies over het bed heen
-  function heldInBed() {
+  function heldInBedKasteel() {
     var prins = staat.held === 'prins', h = prins ? HAAR.prins : HAAR.prinses;
     return BED_KOP + (prins ? '' : '<ellipse cx="38" cy="45" rx="23" ry="15" fill="#f2b53a"/>') +
       '<g transform="translate(-2.5 15.5) rotate(-12 40 34) translate(-2.5 7.5) scale(.85)">' + hoofd({ haar: h.haar, glans: h.glans, meisje: h.meisje, slaap: true }) + '</g>' +
@@ -1455,7 +1457,7 @@
       noot(26, 6, '#8e5bd0') + noot(62, -1, '#ff6fa8') + noot(98, 6, '#4aa3df') + '</svg>';
   }
   // een hele kat, zittend, met een staart die kwispelt; de kleuren maken er een rode kat, een grijze poes of een zwarte kat van
-  function katTekening(vacht, licht, streep, oog) {
+  function katTekening(vacht, licht, streep, oog, band) {
     var ogen = [39.5, 60.5].map(function (x) {
       return '<g class="oog" style="transform-origin:' + x + 'px 38px"><ellipse cx="' + x + '" cy="38" rx="5.2" ry="6" fill="' + oog + '"/><ellipse cx="' + x + '" cy="38.3" rx="2" ry="4.7" fill="#1d1430"/><circle cx="' + (x + 1.6) + '" cy="35.8" r="1.3" fill="#fff"/></g>';
     }).join('');
@@ -1477,7 +1479,7 @@
       '<path d="M47.3 43.8 h5.4 l-2.7 3.3 Z" fill="#ff7fa8"/><path d="M50 47 v2 M50 49 q-2.8 3 -5.5 .6 M50 49 q2.8 3 5.5 .6" stroke="#5a3d4a" stroke-width="1" stroke-linecap="round" fill="none"/>' +
       '<path d="M39 47.5 l-13 -2.5 M39 50 l-13 2 M61 47.5 l13 -2.5 M61 50 l13 2" stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".95"/>' +
       '<circle cx="33" cy="46" r="3.3" fill="#ff9fb8" opacity=".5"/><circle cx="67" cy="46" r="3.3" fill="#ff9fb8" opacity=".5"/></g>' +
-      '<path d="M34.5 59.5 Q50 68 65.5 59.5" stroke="#ff6fa8" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="50" cy="66.5" r="3.4" fill="#ffd166" stroke="#e0a100" stroke-width=".7"/><circle cx="50" cy="67.5" r=".9" fill="#a8744f"/></svg>';
+      '<path d="M34.5 59.5 Q50 68 65.5 59.5" stroke="' + (band || '#ff6fa8') + '" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="50" cy="66.5" r="3.4" fill="#ffd166" stroke="#e0a100" stroke-width=".7"/><circle cx="50" cy="67.5" r=".9" fill="#a8744f"/></svg>';
   }
   function eenhoornTekening() {
     function been(x, voor, ab) {
@@ -1745,11 +1747,12 @@
       '<path d="M21 37.5 l-10 -2 M21 39.5 l-10 1.5 M39 37.5 l10 -2 M39 39.5 l10 1.5" stroke="#fff" stroke-width=".8" stroke-linecap="round" opacity=".9"/>' +
       '<circle cx="17" cy="36" r="2.6" fill="#ff9fb8" opacity=".5"/><circle cx="43" cy="36" r="2.6" fill="#ff9fb8" opacity=".5"/></g>');
   }
-  function heldTekening(zit) { return staat.held === 'prins' ? prinsTekening(zit) : prinsesTekening(zit); }
+  function heldTekening(zit) { return W.heldTekening(zit); }
   // Wat de prinses of prins kan dragen: sleep het op de figuur en het gaat aan; een tik op de figuur legt het weer neer.
   var DRAAGBAAR = { kroon: 1, strik: 1, toverstaf: 1, ballon: 1, jurk: 1, schoentje: 1 };
-  function heldNaam() { return staat.held === 'prins' ? 'De prins' : 'De prinses'; }
-  function draagZin(id) {
+  function heldNaam() { return W.heldNaam(); }
+  function draagZin(id) { return W.draagZin(id); }
+  function draagZinKasteel(id) {
     var prins = staat.held === 'prins';
     return { kroon: 'draagt de kroon', strik: 'heeft de strik om', toverstaf: 'heeft de toverstaf', ballon: 'houdt de ballon vast',
       jurk: prins ? 'heeft het feestpak aan' : 'heeft de nieuwe jurk aan', schoentje: prins ? 'heeft de gouden laarzen aan' : 'heeft de glazen muiltjes aan' }[id];
@@ -1758,11 +1761,14 @@
   // kasteel.op[id] = waar het ding op zit, ligt of staat: de figuur op bed, bank, troon of eenhoorn; katten en de beer
   // op bed of bank; de taart, de theepot, het cakeje, de kaars en de bloemen op de tafel.
   var KATTEN = ['kat', 'poes', 'zwartekat'], OP_TAFEL = ['taart', 'theepot', 'cupcake', 'kaars', 'boeket'];
-  function soortOp(id) { return id === 'prinses' ? 'held' : OP_TAFEL.indexOf(id) >= 0 ? 'ding' : 'dier'; }
+  // De rollen komen uit de wereld: wie de figuur is, waar die op kan rijden, wie er op een meubel gaat liggen en wie de knuffel is.
+  function isRijdier(id) { return W.rijdieren.indexOf(id) >= 0; }
+  function isLigger(id) { return W.liggers.indexOf(id) >= 0; }
+  function soortOp(id) { return id === W.held ? 'held' : W.opTafel.indexOf(id) >= 0 ? 'ding' : 'dier'; }
   function magOp(id, anker) {
-    if (id === 'prinses') return ['bed', 'bank', 'troon', 'eenhoorn'].indexOf(anker) >= 0;
-    if (KATTEN.indexOf(id) >= 0 || id === 'beer') return anker === 'bed' || anker === 'bank';
-    return OP_TAFEL.indexOf(id) >= 0 && anker === 'tafel';
+    if (id === W.held) return ['bed', 'bank', 'troon'].indexOf(anker) >= 0 || isRijdier(anker);
+    if (isLigger(id) || id === W.knuffel) return anker === 'bed' || anker === 'bank';
+    return W.opTafel.indexOf(id) >= 0 && anker === 'tafel';
   }
   // de plekken op een meubel, als deel van zijn vak (0 = links of boven, 1 = rechts of onder)
   var PLEKKEN_OP = {
@@ -1771,14 +1777,14 @@
     eenhoorn: { held: [[0.443, 0.455]] },
     tafel: { ding: [[0.5, 0.23], [0.17, 0.25], [0.83, 0.25]] }
   };
-  function inBed(id, anker) { return anker === 'bed' && (id === 'prinses' || id === 'beer'); }   // ligt onder de deken
+  function inBed(id, anker) { return anker === 'bed' && (id === W.held || id === W.knuffel); }   // ligt onder de deken
   function opAnker(id, d) {
-    var a = staat.kasteel.op[id];
+    var a = ks().op[id];
     if (!a || !d[id]) return '';
-    if (a === 'troon') return d === staat.kasteel.binnen ? a : '';
+    if (a === 'troon') return d === ks().binnen ? a : '';
     return d[a] ? a : '';
   }
-  function ridders(anker, d) { return Object.keys(staat.kasteel.op).filter(function (id) { return opAnker(id, d) === anker; }); }
+  function ridders(anker, d) { return Object.keys(ks().op).filter(function (id) { return opAnker(id, d) === anker; }); }
   function zelfdeSoort(id, anker, d) { return ridders(anker, d).filter(function (x) { return !inBed(x, anker) && soortOp(x) === soortOp(id); }); }
   function vak(html) { var m = /width:([\d.]+)em;height:([\d.]+)em/.exec(html); return m ? [+m[1], +m[2]] : [1, 1]; }
   function schaal(y, id) { return (0.7 + 0.006 * y) * (MAAT[id] || 1); }
@@ -1788,14 +1794,14 @@
     if (!a) return schaal(d[id][1], id);
     if (a === 'troon') return schaal(46, id);
     if (inBed(id, a)) return schaal(d.bed[1], 'bed');
-    return (0.7 + 0.006 * d[a][1]) * (KATTEN.indexOf(id) >= 0 ? (a === 'bed' ? 0.62 : 0.85) : a === 'eenhoorn' ? MAAT.prinses * 0.9 : (MAAT[id] || 1));
+    return (0.7 + 0.006 * d[a][1]) * (isLigger(id) ? (a === 'bed' ? 0.62 : 0.85) : isRijdier(a) ? MAAT[W.held] * 0.9 : (MAAT[id] || 1));
   }
   // het plaatje van een ding: de figuur zit of slaapt, een kat op een meubel ligt, de beer in bed slaapt
   function beeldVan(id, d) {
     var a = opAnker(id, d);
-    if (id === 'prinses' && a) return a === 'bed' ? heldInBed() : heldTekening(true);
-    if (id === 'beer' && a === 'bed') return beerInBed(opAnker('prinses', d) === 'bed');
-    if (a && KATTEN.indexOf(id) >= 0) return katLigTekening.apply(null, KAT_KLEUR[id]);
+    if (id === W.held && a) return a === 'bed' ? W.heldInBed() : heldTekening(true);
+    if (id === W.knuffel && a === 'bed') return W.knuffelInBed(opAnker(W.held, d) === 'bed');
+    if (a && isLigger(id)) return W.ligTekening(id);
     return spul(id)[1];
   }
   // waar een ding staat dat op een meubel hoort, in procenten van de plaat
@@ -1806,34 +1812,34 @@
     if (inBed(id, a)) return p.slice();
     var s = soortOp(id), rij = zelfdeSoort(id, a, d), slot = PLEKKEN_OP[a][s][Math.max(0, rij.indexOf(id))] || PLEKKEN_OP[a][s][0];
     var va = vak(spul(a)[1]), vr = vak(beeldVan(id, d)), fa = schaal(p[1], a), fr = schaalOp(id, d);
-    var voet = id === 'prinses' ? (a === 'eenhoorn' ? 0.775 : 0.87) : KATTEN.indexOf(id) >= 0 ? 0.93 : 0.96;
+    var voet = id === W.held ? (isRijdier(a) ? W.zadel[a] : 0.87) : isLigger(id) ? 0.93 : 0.96;
     // 1 em van de plaat is 1/11 van de breedte: 9,09 procent breed en 13,64 procent hoog
     return [Math.round((p[0] + (slot[0] - 0.5) * va[0] * fa * 9.091) * 10) / 10,
       Math.round((p[1] + ((slot[1] - 0.5) * va[1] * fa - (voet - 0.5) * vr[1] * fr) * 13.636) * 10) / 10];
   }
   // alles wat op een meubel hoort op zijn plek zetten (na elke verplaatsing)
-  function syncOp(d) { Object.keys(staat.kasteel.op).forEach(function (id) { if (opAnker(id, d)) d[id] = plekOp(id, d); }); }
+  function syncOp(d) { Object.keys(ks().op).forEach(function (id) { if (opAnker(id, d)) d[id] = plekOp(id, d); }); }
   // iets gaat van de plaat af: het is nergens meer op, en wat erop stond blijft los staan
   function losVan(id, d) {
-    var op = staat.kasteel.op;
+    var op = ks().op;
     delete op[id];
     Object.keys(op).forEach(function (r) { if (op[r] === id && d[r]) delete op[r]; });
   }
-  function deNaam(id) { return id === 'cupcake' ? 'Het cakeje' : spul(id)[2].replace(/^een /, 'De '); }
+  function deNaam(id) { return W.namen[id] || spul(id)[2].replace(/^een /, 'De '); }
   function opZin(id, a) {
-    if (id === 'prinses') return heldNaam() + (a === 'bed' ? ' gaat slapen. Welterusten!' : a === 'eenhoorn' ? ' rijdt op de eenhoorn.' : ' zit op de ' + a + '.');
+    if (id === W.held) return heldNaam() + (a === 'bed' ? ' gaat slapen. Welterusten!' : isRijdier(a) ? ' rijdt op ' + deNaam(a).replace(/^./, function (c) { return c.toLowerCase(); }) + '.' : ' zit op de ' + a + '.');
     if (a === 'tafel') return deNaam(id) + ' staat op de tafel.';
-    if (id === 'beer') return a === 'bed' ? 'De knuffelbeer ligt in bed.' : 'De knuffelbeer zit op de bank.';
+    if (id === W.knuffel) return deNaam(id) + (a === 'bed' ? ' ligt in bed.' : ' zit op de bank.');
     return deNaam(id) + ' ligt lekker op ' + (a === 'bed' ? 'het bed.' : 'de bank.');
   }
   // Na het neerzetten: iets draagbaars op de figuur gaat aan; wat bij een meubel hoort en erop losgelaten wordt, gaat erop.
   function zetNeer(id, d) {
-    var k = staat.kasteel, p = d[id], h = d.prinses, doel = '';
-    if (DRAAGBAAR[id] && h && opAnker('prinses', d) !== 'bed' && Math.abs(p[0] - h[0]) < 7 && Math.abs(p[1] - h[1]) < 14) {
+    var k = ks(), p = d[id], h = d[W.held], doel = '';
+    if (DRAAGBAAR[id] && h && opAnker(W.held, d) !== 'bed' && Math.abs(p[0] - h[0]) < 7 && Math.abs(p[1] - h[1]) < 14) {
       delete d[id]; delete k.op[id]; k.draagt.push(id); zetHeld(); spreek(heldNaam() + ' ' + draagZin(id) + '.'); return;
     }
     delete k.op[id];
-    ['bed', 'bank', 'eenhoorn', 'tafel', 'troon'].forEach(function (a) {
+    ['bed', 'bank'].concat(W.rijdieren, ['tafel', 'troon']).forEach(function (a) {
       if (doel || !magOp(id, a)) return;
       if (a === 'troon') { if (d === k.binnen && Math.abs(p[0] - 50) < 9 && p[1] > 34 && p[1] < 68) doel = a; return; }
       var m = d[a];
@@ -1848,7 +1854,7 @@
   }
   // tik op de figuur: het laatste wat hij of zij draagt gaat af en ligt ernaast
   function zetAf(d) {
-    var id = staat.kasteel.draagt.pop(), h = d.prinses, a = opAnker('prinses', d), opzij = 9;
+    var id = ks().draagt.pop(), h = d[W.held], a = opAnker(W.held, d), opzij = 9;
     // zit of rijdt de figuur, dan komt het ding naast het meubel of de eenhoorn te liggen, niet erachter
     if (a && a !== 'troon') { h = d[a]; opzij = Math.round(vak(spul(a)[1])[0] * schaal(h[1], a) * 9.091 / 2) + 2; }
     d[id] = [h[0] + opzij > 95 ? Math.max(5, Math.round(h[0] - opzij)) : Math.round(h[0] + opzij), Math.min(93, Math.round(h[1] + 6))];
@@ -1856,9 +1862,10 @@
     return id;
   }
   // zet de prinses of de prins in de lijst, naar de keuze in het ouderdeel; bij de prins horen een feestpak en laarzen
-  function zetHeld() {
+  function zetHeld() { W.zetHeld(); }
+  function zetHeldKasteel() {
     var prins = staat.held === 'prins', p = spul('prinses'), j = spul('jurk'), s = spul('schoentje');
-    p[1] = heldTekening(); p[2] = prins ? 'een prins' : 'een prinses';
+    p[1] = heldTekeningKasteel(); p[2] = prins ? 'een prins' : 'een prinses';
     j[1] = prins ? pakTekening() : jurkTekening(); j[2] = prins ? 'een feestpak' : 'een jurk';
     s[1] = prins ? laarsTekening() : schoentjeTekening(); s[2] = prins ? 'een gouden laars' : 'een glazen muiltje';
   }
@@ -2049,11 +2056,11 @@
     if (anker === 'bed' && (id === 'bed' || inBed(id, 'bed')) && groep.some(function (x) { return inBed(x, 'bed'); })) {
       // er slaapt iemand in bed: niet wakker maken, wel een slaapliedje
       wie = [anker].concat(groep); bij = anker; beweging = 'sus'; r = ['sus', 'slaap', 'noot']; aantal = 3;
-    } else if (groep.length && (id === anker || anker === 'eenhoorn')) {
+    } else if (groep.length && (id === anker || isRijdier(anker))) {
       // een meubel of de eenhoorn met iemand erop: samen een sprongetje, zodat niemand eraf valt
       wie = [anker].concat(groep); bij = anker; beweging = 'hup'; r = REACTIE[anker];
     } else if (a && (beweging === 'spring' || beweging === 'huppel')) beweging = 'wip';   // wie zit of ligt, springt niet weg
-    var em = scene.getBoundingClientRect().width / 11, hup = em * (anker === 'eenhoorn' ? 0.3 : anker === 'tafel' ? 0.06 : 0.12);
+    var em = scene.getBoundingClientRect().width / 11, hup = em * (isRijdier(anker) ? 0.3 : anker === 'tafel' ? 0.06 : 0.12);
     wie.forEach(function (x) {
       var el = scene.querySelector('[data-id="' + x + '"]');
       if (!el) return;
@@ -2069,13 +2076,15 @@
   }
   // Het maatje: een dier dat tijdens het rondje naar het kasteel loopt. Ze kiest het zelf uit de dieren die ze heeft.
   var MAATJES = ['kat', 'eenhoorn', 'poes', 'konijn', 'zwartekat', 'zwaan'];
+  // welk maatje ze koos: in het kasteel staat dat waar het altijd stond, in een andere wereld bij die wereld zelf
+  function maatjeKeuze() { return staat.wereld === 'kasteel' || !staat[staat.wereld] ? staat.maatje : ks().maatje; }
   function vrijeMaatjes() { return SPULLEN.filter(function (x) { return heeft(x[0]) && MAATJES.indexOf(x[0]) >= 0; }); }
   function maatje() {
     var vrij = vrijeMaatjes();
-    return vrij.filter(function (x) { return x[0] === staat.maatje; })[0] || vrij.filter(function (x) { return x[0] === 'eenhoorn'; })[0] || vrij[0];
+    return vrij.filter(function (x) { return x[0] === maatjeKeuze(); })[0] || vrij.filter(function (x) { return x[0] === W.rijdieren[0]; })[0] || vrij[0];
   }
   function confetti() {
-    var soorten = [IK.ster, IK.hart, IK.fonkel, IK.bloem], uit = '';
+    var soorten = W.confetti, uit = '';
     for (var i = 0; i < 24; i++) {
       uit += '<span style="left:' + (2 + Math.random() * 94).toFixed(1) + '%;animation-delay:' + (Math.random() * 1.6).toFixed(2) + 's;font-size:' + (1.2 + Math.random() * 1.4).toFixed(1) + 'rem">' + soorten[i % 4] + '</span>';
     }
@@ -2136,29 +2145,616 @@
       '<g class="fonkel" fill="#fff"><path d="M70 120 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1 Z"/><path d="M228 44 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1 Z"/><path d="M150 96 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1 Z"/><path d="M26 150 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1 Z"/><path d="M270 164 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1 Z"/></g></svg>';
   }
   var BINNEN_SVG = binnenTekening();
+  function heldTekeningKasteel(zit) { return staat.held === 'prins' ? prinsTekening(zit) : prinsesTekening(zit); }
+  // ---------- de ridderburcht ----------
+  // Een tweede wereld met eigen cadeaus. De regels zijn dezelfde als in het kasteel; alleen de tekeningen verschillen.
+  IK.burcht = ikoon('<rect x="6" y="20" width="10" height="25" fill="#c9c4d8"/><rect x="32" y="20" width="10" height="25" fill="#c9c4d8"/><rect x="14" y="26" width="20" height="19" fill="#b3adc4"/><rect x="18" y="12" width="12" height="16" fill="#d9d4e6"/>' +
+    '<g fill="#a59fb8"><rect x="5" y="15" width="3" height="6"/><rect x="9.5" y="15" width="3" height="6"/><rect x="14" y="15" width="3" height="6"/><rect x="31" y="15" width="3" height="6"/><rect x="35.5" y="15" width="3" height="6"/><rect x="40" y="15" width="3" height="6"/>' +
+    '<rect x="17" y="7" width="3.6" height="6"/><rect x="22.2" y="7" width="3.6" height="6"/><rect x="27.4" y="7" width="3.6" height="6"/></g>' +
+    '<path d="M24 8 V1" stroke="#6b6578" stroke-width="1.4"/><path d="M24 1 l7 2.3 -7 2.3 Z" fill="#e0453d"/><path d="M20 45 v-9 a4 4 0 0 1 8 0 v9 Z" fill="#3a3350"/>' +
+    '<rect x="9.5" y="27" width="3" height="7" rx="1.5" fill="#4a4460"/><rect x="35.5" y="27" width="3" height="7" rx="1.5" fill="#4a4460"/>');
+  IK.vlam = ikoon('<path d="M24 3 Q38 18 35 31 Q32 44 24 44 Q16 44 13 31 Q10 18 24 3 Z" fill="#ff9f43" stroke="#e07f1c" stroke-width="1.6" stroke-linejoin="round"/><path d="M24 19 Q31 28 29.5 35 Q28 41 24 41 Q20 41 18.5 35 Q17 28 24 19 Z" fill="#ffe27a"/>');
+  IK.schild = ikoon('<path d="M7 7 Q24 2 41 7 V24 Q41 38 24 45 Q7 38 7 24 Z" fill="#d6453d" stroke="#ffd166" stroke-width="3" stroke-linejoin="round"/><path d="M24 6 V43 M9 22 H39" stroke="#ffd166" stroke-width="3.4"/>');
+  GELUID.blaf = function () { klank(430, 0, 0.11, { soort: 'sawtooth', naar: 250, vol: 0.13 }); klank(470, 0.2, 0.13, { soort: 'sawtooth', naar: 240, vol: 0.13 }); };
+  GELUID.grom = function () { klank(170, 0, 0.55, { soort: 'sawtooth', naar: 95, tril: 16, vol: 0.11 }); ruis(0.12, 0.4, { f: 700, vol: 0.1 }); };
+  function ster5(cx, cy, r) {
+    var p = '', i, s, h;
+    for (i = 0; i < 10; i++) { s = i % 2 ? r * 0.45 : r; h = (i * 36 - 90) * Math.PI / 180; p += (i ? 'L' : 'M') + (cx + s * Math.cos(h)).toFixed(1) + ' ' + (cy + s * Math.sin(h)).toFixed(1) + ' '; }
+    return p + 'Z';
+  }
+  // de helm, in de maten van het hoofd: open aan de voorkant, zodat het gezicht te zien blijft
+  var HELM = '<path d="M50 7 Q45 -7 56 -10 Q67 -9 69 3 Q62 -3 56 0 Q52 2 50 7 Z" fill="#e0453d" stroke="#b8302a" stroke-width=".8" stroke-linejoin="round"/><path d="M53 2 Q54 -5 60 -6" stroke="#ff8a7a" stroke-width="1.2" fill="none" stroke-linecap="round"/>' +
+    '<path d="M30 33 Q28 6 50 6 Q72 6 70 33 L65.5 33 L65.5 27 Q50 20 34.5 27 L34.5 33 Z" fill="#c9ced9" stroke="#8f96a8" stroke-width="1" stroke-linejoin="round"/>' +
+    '<path d="M29.6 31 L30 41.5 Q32.5 44.5 36 42 L34.5 31 Z M70.4 31 L70 41.5 Q67.5 44.5 64 42 L65.5 31 Z" fill="#b4bac8" stroke="#8f96a8" stroke-width=".9" stroke-linejoin="round"/>' +
+    '<path d="M50 6.5 V22.5" stroke="#8f96a8" stroke-width="1.6"/><path d="M34.5 27 Q50 20 65.5 27" stroke="#ffd166" stroke-width="2" fill="none"/>' +
+    '<path d="M35 22 Q37 12 45 9.5" stroke="#eef1f6" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="32.5" cy="36" r="1" fill="#8f96a8"/><circle cx="67.5" cy="36" r="1" fill="#8f96a8"/>';
+  // het schild, 60 breed en 70 hoog
+  var SCHILD = '<path d="M6 6 Q30 0 54 6 V34 Q54 56 30 67 Q6 56 6 34 Z" fill="#ffd166" stroke="#e0a100" stroke-width="1.6" stroke-linejoin="round"/>' +
+    '<path d="M11 10.5 Q30 5.5 49 10.5 V34 Q49 52 30 61 Q11 52 11 34 Z" fill="#d6453d"/><path d="M30 8 V61 M11 30 H49" stroke="#ffd166" stroke-width="5"/>' +
+    '<circle cx="30" cy="30" r="6" fill="#ffd166" stroke="#e0a100" stroke-width="1"/><path d="M15 15 Q19 12.5 24 12" stroke="#ff8a7a" stroke-width="2" stroke-linecap="round" fill="none"/>';
+  var RIDDER_KLEUR = { meisje: { a: '#8e5bd0', b: '#6f3fb5' }, jongen: { a: '#3b6fd6', b: '#2a52b0' } };
+  function ridderHaar() { return staat.held === 'prins' ? HAAR.prins : HAAR.prinses; }
+  // de arm die zwaait; met het zwaard erin als de ridder het draagt
+  function ridderArm() {
+    var zw = draagt('zwaard') ? '<path d="M80.5 36.8 L84 8 L86.9 4.3 L88.8 8.6 L85.3 37.4 Z" fill="#dfe4ec" stroke="#8f96a8" stroke-width=".7" stroke-linejoin="round"/><path d="M82.9 36 L86.5 7.5" stroke="#fff" stroke-width=".9" opacity=".8"/>' +
+      '<path d="M82.7 38 L81.9 46" stroke="#8a5a2b" stroke-width="2.8" stroke-linecap="round"/><circle cx="81.8" cy="47.3" r="2.1" fill="#ffd166" stroke="#e0a100" stroke-width=".5"/><path d="M76.9 36.4 L88.9 37.8" stroke="#ffd166" stroke-width="3.2" stroke-linecap="round"/>' : '';
+    return '<g class="wuif" style="transform-origin:65px 60px"><path d="M65 60 Q77 56 82 43" stroke="#aab1c2" stroke-width="6.5" stroke-linecap="round" fill="none"/>' + zw + '<circle cx="82.4" cy="41.6" r="4" fill="' + HUID + '"/></g>';
+  }
+  // De ridder: een jongen of een meisje, naar de keuze in het ouderdeel. Zelfde hoofd en maten als de prinses en de prins.
+  function ridderTekening(zit) {
+    var meisje = staat.held !== 'prins', h = ridderHaar(), K = RIDDER_KLEUR[meisje ? 'meisje' : 'jongen'];
+    var benen = '<rect x="40" y="88" width="9" height="24" rx="3" fill="#8f96a8"/><rect x="51" y="88" width="9" height="24" rx="3" fill="#8f96a8"/>' +
+      '<path d="M41.5 100 h6 M41.5 104 h6 M52.5 100 h6 M52.5 104 h6" stroke="#aab1c2" stroke-width="1" stroke-linecap="round"/>' +
+      '<rect x="39" y="107" width="11" height="15" rx="3" fill="#8a5a2b"/><rect x="50" y="107" width="11" height="15" rx="3" fill="#8a5a2b"/><rect x="38.5" y="106" width="12" height="3.5" rx="1.5" fill="#c9ced9"/><rect x="49.5" y="106" width="12" height="3.5" rx="1.5" fill="#c9ced9"/>' +
+      '<ellipse cx="42" cy="124.5" rx="8" ry="4.2" fill="#6b4220"/><ellipse cx="58" cy="124.5" rx="8" ry="4.2" fill="#6b4220"/>';
+    var haar = meisje ? '<path d="M31 28 Q21 54 29 76 Q35 80 40 75 Q50 80 60 75 Q65 80 71 76 Q79 54 69 28 Z" fill="' + h.haar + '"/><path d="M27.5 52 Q26 64 30 73 M72.5 52 Q74 64 70 73" stroke="' + h.glans + '" stroke-width="1.3" stroke-linecap="round" fill="none"/>' : '';
+    return '<svg class="fig2" style="width:.96em;height:1.32em" viewBox="0 -7 100 138" aria-hidden="true">' + haar +
+      (zit ? '<g transform="translate(0 -11)">' + benen + '</g>' : benen) +
+      '<path d="M35 61 Q25 72 23 86" stroke="#aab1c2" stroke-width="6.5" stroke-linecap="round" fill="none"/><circle cx="23" cy="88" r="4" fill="' + HUID + '"/>' + ridderArm() +
+      '<path d="M36 55 Q50 51 64 55 L67 99 L61.3 95.5 L55.7 100.5 L50 96.5 L44.3 100.5 L38.7 95.5 L33 99 Z" fill="' + K.a + '"/>' +
+      '<path d="M36 55 L33 99 L38.7 95.5 L40.5 54 Z M64 55 L67 99 L61.3 95.5 L59.5 54 Z" fill="' + K.b + '"/>' +
+      '<path d="' + ster5(50, 66.5, 6.2) + '" fill="#ffd166" stroke="#e0a100" stroke-width=".5" stroke-linejoin="round"/>' +
+      '<path d="M34.6 77 Q50 81.5 65.4 77 L65.7 82 Q50 86.5 34.3 82 Z" fill="#7a4a26"/><rect x="46.5" y="78.5" width="7" height="6.5" rx="1.2" fill="#ffd166" stroke="#e0a100" stroke-width=".7"/>' +
+      '<circle cx="35" cy="58.5" r="7.2" fill="#c9ced9" stroke="#8f96a8" stroke-width=".8"/><circle cx="65" cy="58.5" r="7.2" fill="#c9ced9" stroke="#8f96a8" stroke-width=".8"/>' +
+      '<path d="M30.5 56.5 Q33 52.8 37 52.6 M60.5 56.5 Q63 52.8 67 52.6" stroke="#eef1f6" stroke-width="1.4" fill="none" stroke-linecap="round"/><path d="M29.5 60.5 Q35 64 40.5 60.5 M59.5 60.5 Q65 64 70.5 60.5" stroke="#8f96a8" stroke-width="1.2" fill="none"/>' +
+      '<rect x="46" y="45" width="8" height="9" fill="' + HUID + '"/><path d="M42 54 L50 58.5 L58 54 L56 51 L50 54.5 L44 51 Z" fill="#aab1c2"/>' +
+      (draagt('schild') ? '<g transform="translate(9.5 64) scale(.46)">' + SCHILD + '</g>' : '') +
+      '<g class="knik" style="transform-origin:50px 48px">' + hoofd({ haar: h.haar, glans: h.glans, meisje: h.meisje, kroon: false }) + (draagt('helm') ? HELM : '') + '</g></svg>';
+  }
+  var BURCHT_DEKEN = '#c8423c', BURCHT_OMSLAG = '#ffe9c4';
+  function burchtBedTekening() {
+    return BED_KOP +
+      '<rect x="8" y="84" width="7" height="10" rx="2" fill="#6b4220"/><rect x="135" y="84" width="7" height="10" rx="2" fill="#6b4220"/>' +
+      '<rect x="16" y="68" width="122" height="18" rx="3" fill="#a8703f" stroke="#8a5a2b" stroke-width="1.2"/><path d="M18 77 H136" stroke="#8a5a2b" stroke-width=".9" opacity=".6"/>' +
+      '<rect x="5" y="16" width="17" height="74" rx="5" fill="#a8703f" stroke="#8a5a2b" stroke-width="1.2"/><circle cx="13.5" cy="13" r="6" fill="#ffd166" stroke="#e0a100" stroke-width=".8"/>' +
+      '<path d="M8.5 36 h10 v7 q0 5 -5 7.5 q-5 -2.5 -5 -7.5 Z" fill="#d6453d" stroke="#ffd166" stroke-width="1.1" stroke-linejoin="round"/>' +
+      '<rect x="131" y="44" width="14" height="46" rx="5" fill="#a8703f" stroke="#8a5a2b" stroke-width="1.2"/><circle cx="138" cy="42" r="5" fill="#ffd166" stroke="#e0a100" stroke-width=".8"/>' +
+      '<rect x="20" y="55" width="113" height="16" rx="5" fill="#fff" stroke="#e6dccb" stroke-width="1"/>' +
+      '<rect x="22" y="40" width="36" height="19" rx="9" fill="#fff" stroke="#e6dccb" stroke-width="1.2" transform="rotate(-7 40 50)"/>' +
+      '<rect x="56" y="50" width="78" height="29" rx="6" fill="' + BURCHT_DEKEN + '"/><rect x="54" y="48" width="15" height="32" rx="6" fill="' + BURCHT_OMSLAG + '"/>' +
+      '<g fill="#ffd166"><path d="' + ster5(84, 62, 5) + '"/><path d="' + ster5(110, 66, 5) + '"/><circle cx="97" cy="71" r="1.5"/><circle cx="123" cy="56" r="1.5"/><circle cx="74" cy="72" r="1.3"/></g></svg>';
+  }
+  // de ridder in bed: alleen het hoofd op het kussen en de deken met een bobbel, precies over het bed heen
+  function ridderInBed() {
+    var meisje = staat.held !== 'prins', h = ridderHaar();
+    return BED_KOP + (meisje ? '<ellipse cx="38" cy="45" rx="23" ry="15" fill="' + h.haar + '"/>' : '') +
+      '<g transform="translate(-2.5 15.5) rotate(-12 40 34) translate(-2.5 7.5) scale(.85)">' + hoofd({ haar: h.haar, glans: h.glans, meisje: h.meisje, slaap: true }) + '</g>' +
+      '<path d="M52 60 Q60 43 82 47 Q112 41 134 53 V73 Q134 79 128 79 H58 Q52 79 52 73 Z" fill="' + BURCHT_DEKEN + '"/><path d="M52 60 Q60 43 82 47 L80 56 Q64 53 58 68 L52 70 Z" fill="' + BURCHT_OMSLAG + '"/>' +
+      '<g fill="#ffd166"><path d="' + ster5(96, 60, 5) + '"/><path d="' + ster5(118, 65, 5) + '"/><circle cx="84" cy="70" r="1.5"/><circle cx="108" cy="72" r="1.4"/></g>' +
+      '<g class="zz" fill="#3b6fd6" font-family="sans-serif" font-weight="700"><text x="62" y="30" font-size="11">z</text><text x="72" y="19" font-size="15">z</text><text x="86" y="7" font-size="19">z</text></g></svg>';
+  }
+  // de knuffeldraak in bed: alleen het kopje boven de deken
+  function knuffeldraakInBed(naast) {
+    return BED_KOP + (naast ? '<g transform="translate(58 25) scale(.5)">' + knuffelKop(true) + '</g><path d="M62 55 Q78 45 96 52 V62 H62 Z" fill="' + BURCHT_DEKEN + '"/>'
+      : '<g transform="translate(20 20) rotate(-8 40 30) scale(.56)">' + knuffelKop(true) + '</g><path d="M52 60 Q60 46 78 50 V62 H52 Z" fill="' + BURCHT_DEKEN + '"/><path d="M52 60 Q60 46 78 50 L76 56 Q63 54 58 66 L52 68 Z" fill="' + BURCHT_OMSLAG + '"/>') + '</svg>';
+  }
+  function helmTekening() { return fig(0.83, 1, '26 -12 48 58', '<path d="M33 26 Q50 19 67 26 L66 42 Q50 40 34 42 Z" fill="#4a4f5e"/>' + HELM + '<path class="twinkel" d="M66 2 ' + FONKEL + '" fill="#fff"/>'); }
+  function schildTekening() { return fig(0.86, 1, '0 0 60 70', SCHILD); }
+  function zwaardTekening() {
+    return fig(0.5, 1.1, '0 0 40 88', '<path d="M16 62 V14 L20 4 L24 14 V62 Z" fill="#dfe4ec" stroke="#8f96a8" stroke-width="1.2" stroke-linejoin="round"/><path d="M20 10 V60" stroke="#fff" stroke-width="1.4" opacity=".8"/>' +
+      '<rect x="17" y="66" width="6" height="13" rx="2" fill="#8a5a2b"/><path d="M17 70.5 h6 M17 74.5 h6" stroke="#6b4220" stroke-width="1"/>' +
+      '<rect x="6" y="60" width="28" height="6.5" rx="3" fill="#ffd166" stroke="#e0a100" stroke-width="1"/><circle cx="20" cy="63.2" r="2" fill="#e0453d"/><circle cx="20" cy="82" r="4.5" fill="#ffd166" stroke="#e0a100" stroke-width="1"/>' +
+      '<path class="twinkel" d="M31 14 ' + FONKEL + '" fill="#fff" stroke="#c9ced9" stroke-width=".4"/>');
+  }
+  function vaandelTekening() {
+    return fig(0.62, 1.03, '0 0 60 100', '<ellipse cx="10" cy="96.5" rx="8" ry="2.6" fill="#6b4220" opacity=".5"/><rect x="8" y="8" width="4" height="89" rx="2" fill="#a8703f" stroke="#8a5a2b" stroke-width=".6"/><circle cx="10" cy="6" r="4.6" fill="#ffd166" stroke="#e0a100" stroke-width=".9"/>' +
+      '<g class="vlag"><path d="M12 12 H57 L47 27 L57 42 H12 Z" fill="#d6453d" stroke="#b8302a" stroke-width="1" stroke-linejoin="round"/><path d="M12 16.5 H52.5 M12 37.5 H52.5" stroke="#ffd166" stroke-width="1.8"/>' +
+      '<path d="' + ster5(28, 27.5, 7.5) + '" fill="#ffd166" stroke="#e0a100" stroke-width=".6" stroke-linejoin="round"/></g>');
+  }
+  function vliegerTekening() {
+    return fig(0.8, 1.1, '0 0 72 100', '<path d="M36 62 Q30 76 38 86 Q43 93 36 99" stroke="#8a6a4a" stroke-width="1.3" fill="none" stroke-linecap="round"/>' +
+      '<path d="M33 75 l-6 -3.5 v7 Z M33 75 l6 -3.5 v7 Z" fill="#e0453d"/><path d="M39.5 88 l-6 -3.5 v7 Z M39.5 88 l6 -3.5 v7 Z" fill="#ffd166" stroke="#e0a100" stroke-width=".5"/>' +
+      '<path d="M8 34 L1 26 L4.5 36 L0 43 Z M64 34 L71 26 L67.5 36 L72 43 Z" fill="#ff9f43" stroke="#e07f1c" stroke-width=".8" stroke-linejoin="round"/>' +
+      '<path d="M36 4 L64 34 L36 64 L8 34 Z" fill="#5fb96a" stroke="#3f8f4d" stroke-width="1.6" stroke-linejoin="round"/><path d="M36 4 L64 34 L36 64 Z" fill="#6fc77a"/><path d="M36 4 V64 M8 34 H64" stroke="#3f8f4d" stroke-width=".9" opacity=".6"/>' +
+      '<path d="M31 9.5 L36 1 L41 9.5 Z" fill="#ff9f43" stroke="#e07f1c" stroke-width=".8" stroke-linejoin="round"/>' +
+      '<circle cx="27" cy="29" r="5" fill="#fff"/><circle cx="45" cy="29" r="5" fill="#fff"/><circle cx="28" cy="29.8" r="2.6" fill="#2b2440"/><circle cx="46" cy="29.8" r="2.6" fill="#2b2440"/><circle cx="29" cy="28.6" r=".9" fill="#fff"/><circle cx="47" cy="28.6" r=".9" fill="#fff"/>' +
+      '<circle cx="33" cy="40" r="1.3" fill="#3f8f4d"/><circle cx="39" cy="40" r="1.3" fill="#3f8f4d"/><path d="M28 45 Q36 52 44 45" stroke="#3f8f4d" stroke-width="1.6" fill="none" stroke-linecap="round"/>' +
+      '<circle cx="22" cy="38" r="2.6" fill="#ff9fb8" opacity=".6"/><circle cx="50" cy="38" r="2.6" fill="#ff9fb8" opacity=".6"/>');
+  }
+  function vleermuisTekening() {
+    function vleugel(sp) {
+      var x = function (v) { return sp ? 96 - v : v; };
+      return '<g class="vleugel" style="transform-origin:48px 30px"><path d="M' + x(44) + ' 26 Q' + x(30) + ' 6 ' + x(5) + ' 11 Q' + x(11) + ' 19 ' + x(9) + ' 30 Q' + x(17) + ' 26 ' + x(21) + ' 36 Q' + x(27) + ' 30 ' + x(33) + ' 40 Q' + x(38) + ' 34 ' + x(44) + ' 38 Z" fill="#8a68b8" stroke="#5b3b8c" stroke-width="1.2" stroke-linejoin="round"/>' +
+        '<path d="M' + x(44) + ' 27 Q' + x(30) + ' 16 ' + x(9) + ' 30 M' + x(44) + ' 28 Q' + x(34) + ' 24 ' + x(21) + ' 36" stroke="#5b3b8c" stroke-width=".9" fill="none"/></g>';
+    }
+    return fig(1.05, 0.7, '0 0 96 64', vleugel(false) + vleugel(true) +
+      '<path d="M45 49 v5 M51 49 v5" stroke="#5b3b8c" stroke-width="1.8" stroke-linecap="round"/><ellipse cx="48" cy="37" rx="10.5" ry="13.5" fill="#6b4a9c"/><ellipse cx="48" cy="40" rx="6" ry="8" fill="#8a68b8"/>' +
+      '<path d="M39 16 L37.5 2 L46.5 11 Z M57 16 L58.5 2 L49.5 11 Z" fill="#6b4a9c"/><path d="M40.5 12.5 L40 6.5 L44 10.5 Z M55.5 12.5 L56 6.5 L52 10.5 Z" fill="#ffb3cf"/>' +
+      '<circle cx="48" cy="21" r="11.5" fill="#6b4a9c"/><circle cx="43.5" cy="20" r="3.4" fill="#fff"/><circle cx="52.5" cy="20" r="3.4" fill="#fff"/><circle cx="44" cy="20.6" r="1.8" fill="#2b2440"/><circle cx="53" cy="20.6" r="1.8" fill="#2b2440"/><circle cx="44.6" cy="19.8" r=".6" fill="#fff"/><circle cx="53.6" cy="19.8" r=".6" fill="#fff"/>' +
+      '<path d="M43.5 26.5 Q48 30.5 52.5 26.5" stroke="#fff" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M45.3 27.9 l1 2.6 1 -2.1 Z M48.7 28.4 l1 2.1 1 -2.6 Z" fill="#fff"/>' +
+      '<circle cx="39.5" cy="25" r="2.2" fill="#ff9fb8" opacity=".6"/><circle cx="56.5" cy="25" r="2.2" fill="#ff9fb8" opacity=".6"/>');
+  }
+  // Draak om op te rijden: zelfde bouw en viewBox als eenhoornTekening, de ruiter zit op dezelfde plek.
+  function draakTekening() {
+    function been(x, voor, ab) {
+      return '<g class="been ' + ab + (voor ? ' voor' : '') + '" style="transform-origin:' + (x + 4.5) + 'px 82px"><rect x="' + x + '" y="78" width="9" height="32" rx="4" fill="' + (voor ? '#5fb96a' : '#4fa35a') + '" stroke="' + (voor ? '#4fa35a' : '#3f8f4d') + '" stroke-width="1"/>' +
+        '<rect x="' + (x - 0.6) + '" y="106.5" width="11.4" height="7.5" rx="2.8" fill="' + (voor ? '#4fa35a' : '#3f8f4d') + '"/>' +
+        '<circle cx="' + (x + 4.6) + '" cy="112.5" r="1.3" fill="#fff3d6"/><circle cx="' + (x + 8.3) + '" cy="112.5" r="1.3" fill="#fff3d6"/></g>';
+    }
+    function vleugel(dx, dy, ox, oy, vlies, rand) {
+      return '<g class="dvleugel" style="transform-origin:' + ox + 'px ' + oy + 'px"><g transform="translate(' + dx + ' ' + dy + ')">' +
+        '<path d="M58 58 Q52 24 26 3 Q32 15 24 24 Q34 29 30 42 Q40 42 45 58 Z" fill="' + vlies + '" stroke="' + rand + '" stroke-width="1" stroke-linejoin="round"/>' +
+        '<path d="M55 51 Q42 34 24 24 M53 53 Q42 45 30 42" stroke="' + rand + '" stroke-width="1.1" stroke-linecap="round" fill="none"/></g></g>';
+    }
+    return '<svg class="fig2" style="width:1.38em;height:1.3em" viewBox="0 -12 140 132" aria-hidden="true">' +
+      '<g class="staart" style="transform-origin:34px 62px"><path d="M34 66 Q12 72 9 54 Q8 46 13 41" stroke="#5fb96a" stroke-width="10" stroke-linecap="round" fill="none"/>' +
+      '<path d="M30 69.5 Q15 71 12 58" stroke="#a9e092" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".8"/>' +
+      '<path d="M8 36.5 L19 31.5 L19 43.5 Z" fill="#ff9f43" stroke="#e07f1c" stroke-width="1" stroke-linejoin="round"/></g>' +
+      vleugel(11, -2, 66, 52, '#e88a2e', '#c96f14') +
+      been(38, false, 'a') + been(82, false, 'b') +
+      vleugel(0, 0, 55, 54, '#ff9f43', '#e07f1c') +
+      '<path d="M30 61.5 L26.5 52.5 L35.5 55.5 Z M36 55.5 L35.5 46.5 L42 51.5 Z M71 47.5 L75.5 38.5 L80 48 Z" fill="#ff9f43" stroke="#e07f1c" stroke-width=".8" stroke-linejoin="round"/>' +
+      '<ellipse cx="66" cy="68" rx="38" ry="22" fill="#5fb96a"/>' +
+      '<path d="M32 76 Q66 84 100 76 Q91 89.5 66 90 Q41 89.5 32 76 Z" fill="#ffe9a6"/>' +
+      '<path d="M44 80.5 q1 2.8 0 5 M54 81.5 q1 3 0 6 M66 82.5 v6.3 M78 81.5 q-1 3 0 6 M88 80.5 q-1 2.8 0 5" stroke="#e8c877" stroke-width="1.2" stroke-linecap="round" fill="none"/>' +
+      '<circle cx="46" cy="62" r="3" fill="#4fa35a"/><circle cx="53" cy="69" r="2.2" fill="#4fa35a"/><circle cx="40" cy="70" r="1.8" fill="#4fa35a"/><circle cx="79" cy="60" r="2.4" fill="#4fa35a"/><circle cx="85" cy="67" r="1.6" fill="#4fa35a"/>' +
+      been(50, true, 'b') + been(93, true, 'a') +
+      '<g class="knik" style="transform-origin:94px 70px">' +
+      '<path d="M88.5 58 L81 50 L91 49 Z M91.5 47.5 L86 38 L95.5 38 Z" fill="#ff9f43" stroke="#e07f1c" stroke-width=".8" stroke-linejoin="round"/>' +
+      '<path d="M86 64 Q90 38 103 27 L121 44 Q108 56 105 78 Z" fill="#5fb96a"/>' +
+      '<path d="M119.5 44.5 Q108 56 105.3 76.5 Q101.5 77 100 73 Q101 58 112.5 45.5 Z" fill="#ffe9a6"/>' +
+      '<path d="M104.5 60 l4.6 1.4 M102.3 67 l4.2 1" stroke="#e8c877" stroke-width="1.2" stroke-linecap="round"/>' +
+      '<path d="M103 23 L101 9.5 L109.5 20 Z M110 21 L113.5 7 L118 20.5 Z" fill="#fff3d6" stroke="#e6d3a3" stroke-width=".8" stroke-linejoin="round"/>' +
+      '<ellipse cx="112" cy="32" rx="17" ry="14" transform="rotate(22 112 32)" fill="#5fb96a"/><ellipse cx="124" cy="40" rx="10.5" ry="8" fill="#a9e092"/>' +
+      '<path d="M101 26 Q90 17 85 24 Q90 25 87.5 31 Q93 30 92 36 Q98 33 103 32 Z" fill="#ff9f43" stroke="#e07f1c" stroke-width=".8" stroke-linejoin="round"/><path d="M99 28 Q93 26 89 26.5 M99.5 30.5 Q95 31 92.5 33" stroke="#e07f1c" stroke-width=".7" stroke-linecap="round" fill="none"/>' +
+      '<g class="oog" style="transform-origin:115px 29px"><ellipse cx="115" cy="29" rx="5" ry="5.8" fill="#fff" stroke="#3f8f4d" stroke-width=".7"/><ellipse cx="116.2" cy="29.6" rx="2.8" ry="3.6" fill="#2b2440"/><circle cx="117.2" cy="28" r="1.2" fill="#fff"/><circle cx="115.4" cy="31.4" r=".5" fill="#fff"/></g>' +
+      '<path d="M110.5 21.8 Q115 19.2 119.5 21.6" stroke="#3f8f4d" stroke-width="1.4" stroke-linecap="round" fill="none"/>' +
+      '<ellipse cx="130" cy="37" rx="1.2" ry="1.6" fill="#3f8f4d"/>' +
+      '<path d="M126.4 45.5 L127.8 48.4 L129.1 44.7 Z" fill="#fff" stroke="#d9d9d9" stroke-width=".3" stroke-linejoin="round"/>' +
+      '<path d="M117 43.5 Q124 48.5 132 43" stroke="#2f6f3c" stroke-width="1.4" stroke-linecap="round" fill="none"/>' +
+      '<circle cx="119.5" cy="39" r="3.2" fill="#ff9fb8" opacity=".55"/>' +
+      '<path class="twinkel" d="M131.5 32.5 a2.2 2.2 0 0 1 1.2 -4 a2.4 2.4 0 0 1 4.2 .8 a1.9 1.9 0 0 1 -.6 3.6 Z M132.6 35.4 a1.1 1.1 0 1 0 2.2 0 a1.1 1.1 0 1 0 -2.2 0 Z" fill="#fff" opacity=".95"/>' +
+      '</g></svg>';
+  }
+
+  // Staande hond, zijaanzicht, kijkt naar rechts.
+  function hondTekening() {
+    function been(x, voor, ab) {
+      return '<g class="been ' + ab + (voor ? ' voor' : '') + '" style="transform-origin:' + (x + 4.2) + 'px 66px"><rect x="' + x + '" y="62" width="8.5" height="28" rx="4.2" fill="' + (voor ? '#d9a066' : '#c08a52') + '" stroke="' + (voor ? '#c08a52' : '#a8703f') + '" stroke-width=".8"/>' +
+        '<ellipse cx="' + (x + 5) + '" cy="89.8" rx="5.8" ry="3.3" fill="' + (voor ? '#fff3e6' : '#ecdcc8') + '" stroke="#dcc7ae" stroke-width=".6"/></g>';
+    }
+    return fig(1.2, 1.05, '0 0 110 96',
+      '<g class="staart" style="transform-origin:23px 50px"><path d="M23 50 Q10 44 12 28" stroke="#d9a066" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M11.6 32 Q11.6 30 12 28" stroke="#fff3e6" stroke-width="7" stroke-linecap="round" fill="none"/></g>' +
+      been(24, false, 'a') + been(60, false, 'b') +
+      '<ellipse cx="50" cy="56" rx="30" ry="17" fill="#d9a066"/>' +
+      '<path d="M26 62 Q50 70 76 62 Q68 73 50 73 Q32 73 26 62 Z" fill="#fff3e6"/>' +
+      '<ellipse cx="44" cy="46.5" rx="11" ry="6" fill="#a8703f"/><circle cx="58" cy="50" r="2.2" fill="#a8703f"/>' +
+      been(33, true, 'b') + been(69, true, 'a') +
+      '<path d="M63 50 Q67 32 78 25 L95 39 Q85 48 81 63 Q72 66 63 50 Z" fill="#d9a066"/>' +
+      '<path d="M90 43 Q83 50 80.8 62.5 Q75 61 76 53 Q80 46 86 41 Z" fill="#fff3e6"/>' +
+      '<path d="M68 38 Q78 46 89.5 45.5" stroke="#e0453d" stroke-width="4.5" stroke-linecap="round" fill="none"/><path d="M69 37.3 Q78 44.3 88.5 44" stroke="#f0766f" stroke-width=".9" stroke-linecap="round" fill="none"/>' +
+      '<circle cx="80" cy="48.5" r="3.1" fill="#ffd166" stroke="#e0a100" stroke-width=".7"/><circle cx="80" cy="48.9" r=".9" fill="#e0a100"/>' +
+      '<g class="knik" style="transform-origin:80px 40px">' +
+      '<path d="M86 14 Q93 8 97.5 15 Q94 19 89 17 Z" fill="#a8703f"/>' +
+      '<ellipse cx="84" cy="26" rx="15" ry="13.5" fill="#d9a066"/>' +
+      '<ellipse cx="97" cy="32" rx="9.5" ry="7" fill="#fff3e6"/>' +
+      '<ellipse cx="104.5" cy="28.5" rx="3" ry="2.4" fill="#2b2020"/><ellipse cx="105" cy="27.7" rx="1" ry=".6" fill="#fff" opacity=".6"/>' +
+      '<path d="M98.6 36 Q98.4 41.5 101 41.5 Q103.4 41.5 102.8 36 Z" fill="#ff7fa8"/><path d="M100.8 37.6 v2.2" stroke="#e0557f" stroke-width=".6" stroke-linecap="round"/>' +
+      '<path d="M97 35 Q101 38.5 105 34.5" stroke="#5a3d2a" stroke-width="1.2" stroke-linecap="round" fill="none"/>' +
+      '<g class="oog" style="transform-origin:88px 23px"><ellipse cx="88" cy="23" rx="3.2" ry="3.8" fill="#2b2440"/><circle cx="89" cy="21.6" r="1.2" fill="#fff"/><circle cx="87.2" cy="24.7" r=".5" fill="#fff"/></g>' +
+      '<path d="M85 17.6 q3 -1.8 6 -.3" stroke="#a8703f" stroke-width="1.1" stroke-linecap="round" fill="none"/>' +
+      '<circle cx="90.5" cy="31.5" r="3" fill="#ff9fb8" opacity=".5"/>' +
+      '<path d="M80 14 Q69 12 68 24 Q67.5 33 73 35 Q78.5 34 80 26 Q81 19 80 14 Z" fill="#a8703f"/><path d="M71 24 Q71 30 73.5 32.5" stroke="#c08a52" stroke-width="1.2" stroke-linecap="round" fill="none"/>' +
+      '</g>');
+  }
+
+  // Dezelfde hond, liggend en slapend: zelfde opbouw en plekken als katLigTekening.
+  function hondLigTekening() {
+    return fig(1.2, 0.66, '0 0 112 62',
+      '<path d="M96 42 Q110 40 106 52 Q100 58 88 56" stroke="#d9a066" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M91 56.3 Q89.5 56.2 88 56" stroke="#fff3e6" stroke-width="7" stroke-linecap="round" fill="none"/>' +
+      '<ellipse cx="62" cy="40" rx="40" ry="18" fill="#d9a066"/>' +
+      '<ellipse cx="74" cy="31" rx="11" ry="6" fill="#a8703f"/><circle cx="89" cy="37" r="2.3" fill="#a8703f"/>' +
+      '<path d="M46 20 Q57 33 48 50" stroke="#e0453d" stroke-width="4.5" stroke-linecap="round" fill="none"/>' +
+      '<circle cx="51.5" cy="47.5" r="2.7" fill="#ffd166" stroke="#e0a100" stroke-width=".7"/>' +
+      '<ellipse cx="46" cy="54" rx="8" ry="5" fill="#fff3e6"/><ellipse cx="62" cy="55" rx="8" ry="5" fill="#fff3e6"/>' +
+      '<path d="M42.5 53.5 v3 M46 54 v3 M49.5 53.5 v3 M58.5 54.5 v3 M62 55 v3 M65.5 54.5 v3" stroke="#c08a52" stroke-width=".8" stroke-linecap="round" opacity=".7"/>' +
+      '<g class="knik" style="transform-origin:30px 46px">' +
+      '<ellipse cx="30" cy="31" rx="20" ry="17" fill="#d9a066"/>' +
+      '<path d="M20 28.5 q3.5 3.2 7 0 M33 28.5 q3.5 3.2 7 0" stroke="#2b2440" stroke-width="1.5" fill="none" stroke-linecap="round"/>' +
+      '<ellipse cx="30" cy="39" rx="10" ry="7.5" fill="#fff3e6"/>' +
+      '<ellipse cx="30" cy="35.5" rx="3.4" ry="2.5" fill="#2b2020"/><ellipse cx="30.8" cy="34.7" rx="1.1" ry=".6" fill="#fff" opacity=".6"/>' +
+      '<path d="M30 38 v1.8 M30 39.8 q-2.4 2.4 -4.8 .5 M30 39.8 q2.4 2.4 4.8 .5" stroke="#5a3d2a" stroke-width="1" fill="none" stroke-linecap="round"/>' +
+      '<circle cx="20" cy="37" r="2.6" fill="#ff9fb8" opacity=".5"/><circle cx="40" cy="37" r="2.6" fill="#ff9fb8" opacity=".5"/>' +
+      '<path d="M16 16 Q5 17 4 31 Q3.5 42 10 43 Q16 41 17 30 Q18 22 16 16 Z M44 16 Q55 17 56 31 Q56.5 42 50 43 Q44 41 43 30 Q42 22 44 16 Z" fill="#a8703f"/>' +
+      '<path d="M8 30 Q8 37 11 40 M52 30 Q52 37 49 40" stroke="#c08a52" stroke-width="1.2" stroke-linecap="round" fill="none"/></g>');
+  }
+
+  // Kop van de knuffeldraak, zelfde coordinatenstelsel als beerKop (alles binnen x 2-78, y 0-54).
+  function knuffelKop(slaap) {
+    return '<path d="M19 24 Q6 14 3 22 Q8 24 4 30 Q9 31 7 37 Q14 36 19 34 Z M61 24 Q74 14 77 22 Q72 24 76 30 Q71 31 73 37 Q66 36 61 34 Z" fill="#ff9f43" stroke="#e07f1c" stroke-width=".8" stroke-linejoin="round"/>' +
+      '<path d="M25 14 L25 2 L35 9.5 Z M55 14 L55 2 L45 9.5 Z" fill="#fff3d6" stroke="#e6d3a3" stroke-width=".8" stroke-linejoin="round"/>' +
+      '<path d="M36 9 L40 1 L44 9 Z" fill="#ff9f43" stroke="#e07f1c" stroke-width=".8" stroke-linejoin="round"/>' +
+      '<circle cx="40" cy="30" r="23" fill="#6fc77a"/>' +
+      '<circle cx="33" cy="14.5" r="1.7" fill="#5fb96a"/><circle cx="47.5" cy="13.5" r="1.3" fill="#5fb96a"/><circle cx="40" cy="17" r="1.1" fill="#5fb96a"/>' +
+      '<ellipse cx="40" cy="39" rx="12.5" ry="9" fill="#a9e092"/>' +
+      '<ellipse cx="36.5" cy="35.5" rx="1.1" ry="1.5" fill="#3f8f4d"/><ellipse cx="43.5" cy="35.5" rx="1.1" ry="1.5" fill="#3f8f4d"/>' +
+      '<path d="M42.8 43.7 L44 46 L45.2 42.7 Z" fill="#fff" stroke="#d9d9d9" stroke-width=".3" stroke-linejoin="round"/>' +
+      '<path d="M33 41.5 Q40 47 47 41.5" stroke="#2f6f3c" stroke-width="1.4" fill="none" stroke-linecap="round"/>' +
+      (slaap ? '<path d="M27 27 q4 3 8 0 M45 27 q4 3 8 0" stroke="#2b2440" stroke-width="1.6" fill="none" stroke-linecap="round"/>'
+        : '<circle cx="31" cy="27" r="3.2" fill="#2b2440"/><circle cx="49" cy="27" r="3.2" fill="#2b2440"/><circle cx="32.1" cy="25.9" r="1" fill="#fff"/><circle cx="50.1" cy="25.9" r="1" fill="#fff"/>') +
+      '<circle cx="24.5" cy="35.5" r="3.4" fill="#ff9fb8" opacity=".55"/><circle cx="55.5" cy="35.5" r="3.4" fill="#ff9fb8" opacity=".55"/>';
+  }
+
+  // Zittende knuffeldraak van voren, zelfde bouw als beerTekening.
+  function knuffeldraakTekening() {
+    return fig(0.9, 1.08, '0 0 80 96',
+      '<path d="M24 60 Q14 44 3 40 Q6.5 45 4.5 51 Q10 50 11 56 Q16 55 20 62 Z M56 60 Q66 44 77 40 Q73.5 45 75.5 51 Q70 50 69 56 Q64 55 60 62 Z" fill="#ff9f43" stroke="#e07f1c" stroke-width=".8" stroke-linejoin="round"/>' +
+      '<path d="M54 86 Q78 94 75 80" stroke="#6fc77a" stroke-width="6.5" stroke-linecap="round" fill="none"/><path d="M71 79.5 L75.5 70.5 L79 80 Z" fill="#ff9f43" stroke="#e07f1c" stroke-width=".8" stroke-linejoin="round"/>' +
+      '<ellipse cx="21" cy="85" rx="13" ry="10" fill="#6fc77a"/><ellipse cx="59" cy="85" rx="13" ry="10" fill="#6fc77a"/><ellipse cx="19" cy="87" rx="6.5" ry="5.5" fill="#a9e092"/><ellipse cx="61" cy="87" rx="6.5" ry="5.5" fill="#a9e092"/>' +
+      '<ellipse cx="40" cy="67" rx="24" ry="24" fill="#6fc77a"/><ellipse cx="40" cy="71" rx="14" ry="15" fill="#ffe9a6"/>' +
+      '<path d="M30.5 64 Q40 67 49.5 64 M28 70 Q40 73.5 52 70 M28 76 Q40 79.5 52 76 M32 82 Q40 84 48 82" stroke="#e8c877" stroke-width="1.2" stroke-linecap="round" fill="none"/>' +
+      '<ellipse cx="15" cy="62" rx="8" ry="13" fill="#5fb96a" transform="rotate(22 15 62)"/><ellipse cx="65" cy="62" rx="8" ry="13" fill="#5fb96a" transform="rotate(-22 65 62)"/>' +
+      '<g class="knik" style="transform-origin:40px 52px">' + knuffelKop(false) + '</g>');
+  }
+  // De tweede plaat: een vriendelijke ridderburcht van buiten, met slotgracht, ophaalbrug en een drakengrot.
+  // Alles is getekend; wat beweegt krijgt een klasse, de beweging zelf staat in style.css.
+  function burchtTekening() {
+    // boograam met warm licht
+    function venster(x, y) {
+      return '<path d="M' + (x - 4) + ' ' + (y + 7) + ' v-8 a4 4 0 0 1 8 0 v8 Z" fill="#6f6985"/>' +
+        '<path class="gloed" d="M' + (x - 2.7) + ' ' + (y + 5.8) + ' v-6.6 a2.7 2.7 0 0 1 5.4 0 v6.6 Z" fill="#ffe08a"/>' +
+        '<path d="M' + x + ' ' + (y - 3.4) + ' v9.2 M' + (x - 2.7) + ' ' + (y + 1.5) + ' h5.4" stroke="#6f6985" stroke-width=".8"/>';
+    }
+    // kruisvormig schietgat
+    function schietgat(x, y) {
+      return '<path d="M' + x + ' ' + (y - 4) + ' v8 M' + (x - 2.3) + ' ' + (y - 0.6) + ' h4.6" stroke="#4a4460" stroke-width="1.5" stroke-linecap="round"/>';
+    }
+    // kantelen van x1 tot x2 boven op y, met een randje eronder
+    function kantelen(x1, x2, y, n, kleur) {
+      var w = (x2 - x1) / (2 * n - 1), uit = '', k;
+      for (k = 0; k < n; k++) uit += '<rect x="' + (x1 + 2 * k * w).toFixed(1) + '" y="' + (y - 5) + '" width="' + w.toFixed(1) + '" height="5.5" fill="' + kleur + '"/>';
+      return uit + '<rect x="' + x1 + '" y="' + y + '" width="' + (x2 - x1) + '" height="3" fill="#a39db6"/>';
+    }
+    // rood puntdak: punt op x, y; b is de halve breedte, h de hoogte; met mast en vlaggetje
+    function dak(x, y, b, h, vlagkleur) {
+      var pannen = [0.45, 0.72].map(function (t) {
+        return '<path d="M' + (x - b * t).toFixed(1) + ' ' + (y + h * t).toFixed(1) + ' q' + (b * t).toFixed(1) + ' ' + (5 * t).toFixed(1) + ' ' + (2 * b * t).toFixed(1) + ' 0" fill="none" stroke="#8f2520" stroke-width=".8" opacity=".35"/>';
+      }).join('');
+      return '<path d="M' + (x - b) + ' ' + (y + h) + ' L' + x + ' ' + y + ' L' + (x + b) + ' ' + (y + h) + ' Q' + x + ' ' + (y + h + 4) + ' ' + (x - b) + ' ' + (y + h) + ' Z" fill="url(#rd)"/>' + pannen +
+        '<path d="M' + (x - b * 0.55).toFixed(1) + ' ' + (y + h * 0.9).toFixed(1) + ' L' + (x - 1) + ' ' + (y + 5) + '" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".32"/>' +
+        '<path d="M' + x + ' ' + (y + 1) + ' v-13" stroke="#6b6580" stroke-width="1.4" stroke-linecap="round"/>' +
+        '<path class="vlag" d="M' + x + ' ' + (y - 12) + ' q5 -2 10 2.5 q-5 1 -10 4.5 Z" fill="' + vlagkleur + '"/>' +
+        '<circle cx="' + x + '" cy="' + (y + 1) + '" r="1.8" fill="#ffd166"/>';
+    }
+    // slanke toren met een kraagje onder het dak
+    function toren(x, y, b, onder) {
+      return '<rect x="' + (x - b) + '" y="' + y + '" width="' + (2 * b) + '" height="' + (onder - y) + '" fill="url(#rm)"/>' +
+        '<rect x="' + (x - b - 2) + '" y="' + (y - 1) + '" width="' + (2 * b + 4) + '" height="4.5" rx="1.5" fill="#a39db6"/>';
+    }
+    // dikke ronde hoektoren met kantelen
+    function hoektoren(x) {
+      return '<path d="M' + (x - 13) + ' 96 V165 Q' + x + ' 168.5 ' + (x + 13) + ' 165 V96 Z" fill="url(#rl)"/>' +
+        kantelen(x - 15, x + 15, 96, 4, '#dedaea') + venster(x, 116) + schietgat(x, 142);
+    }
+    // gouden ster
+    function ster(cx, cy, r) {
+      var d = '', k, h, s;
+      for (k = 0; k < 10; k++) {
+        h = -Math.PI / 2 + k * Math.PI / 5;
+        s = k % 2 ? r * 0.45 : r;
+        d += (k ? ' L' : 'M') + (cx + s * Math.cos(h)).toFixed(1) + ' ' + (cy + s * Math.sin(h)).toFixed(1);
+      }
+      return '<path d="' + d + ' Z" fill="#ffd166"/>';
+    }
+    // blauwe wimpel met ster aan de muur
+    function wimpel(x) {
+      return '<path d="M' + (x - 4.5) + ' 115 h9 v12.5 l-4.5 3.5 -4.5 -3.5 Z" fill="#3b6fd6"/>' +
+        '<path d="M' + (x - 5.5) + ' 115 h11" stroke="#5d5870" stroke-width="1.3" stroke-linecap="round"/>' + ster(x, 121.5, 2.6);
+    }
+    // fakkel met flakkerende vlam
+    function fakkel(x) {
+      return '<circle class="gloed" cx="' + x + '" cy="137.5" r="6.5" fill="#ffd166" opacity=".4"/>' +
+        '<path d="M' + x + ' 148 v-6.5" stroke="#6b4a2e" stroke-width="1.8" stroke-linecap="round"/>' +
+        '<path d="M' + (x - 2.2) + ' 140.6 h4.4 l-.9 2.4 h-2.6 Z" fill="#5d5870"/>' +
+        '<g class="vlam"><path d="M' + x + ' 132.6 q3.4 4 2.1 6.4 a2.3 2.3 0 0 1 -4.2 0 q-1.3 -2.4 2.1 -6.4 Z" fill="#ff9f43"/>' +
+        '<ellipse cx="' + x + '" cy="138.6" rx="1" ry="1.7" fill="#ffe66d"/></g>';
+    }
+    // appelboom
+    function boom(x, y, s) {
+      return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><g class="zwaai"><rect x="-3" y="-2" width="6" height="22" rx="2" fill="#8a5a3c"/>' +
+        '<circle cx="0" cy="-14" r="16" fill="#62bd6b"/><circle cx="-12" cy="-5" r="11" fill="#6fc876"/><circle cx="12" cy="-5" r="11" fill="#58b062"/>' +
+        '<g fill="#e63946"><circle cx="-8" cy="-16" r="2.3"/><circle cx="6" cy="-20" r="2.3"/><circle cx="12" cy="-6" r="2.3"/><circle cx="-13" cy="-3" r="2.3"/><circle cx="1" cy="-8" r="2.3"/></g>' +
+        '<g fill="#fff" opacity=".7"><circle cx="-8.7" cy="-16.7" r=".6"/><circle cx="5.3" cy="-20.7" r=".6"/><circle cx="11.3" cy="-6.7" r=".6"/></g></g></g>';
+    }
+    function struik(x, y, s) {
+      return '<circle cx="' + x + '" cy="' + y + '" r="' + (7 * s).toFixed(1) + '" fill="#58b062"/><circle cx="' + (x + 8 * s).toFixed(1) + '" cy="' + (y + 2 * s).toFixed(1) + '" r="' + (6 * s).toFixed(1) + '" fill="#6fc876"/>' +
+        '<g fill="#e63946"><circle cx="' + (x - 2 * s).toFixed(1) + '" cy="' + (y - 2 * s).toFixed(1) + '" r="1.3"/><circle cx="' + (x + 4 * s).toFixed(1) + '" cy="' + (y + s).toFixed(1) + '" r="1.3"/><circle cx="' + (x + 10 * s).toFixed(1) + '" cy="' + (y + s).toFixed(1) + '" r="1.3"/></g>';
+    }
+
+    // zonnestralen rond de zon linksboven
+    var stralen = '', i, h;
+    for (i = 0; i < 12; i++) {
+      h = i * Math.PI / 6;
+      stralen += 'M' + (48 + 18 * Math.cos(h)).toFixed(1) + ' ' + (34 + 18 * Math.sin(h)).toFixed(1) + ' L' + (48 + 26 * Math.cos(h)).toFixed(1) + ' ' + (34 + 26 * Math.sin(h)).toFixed(1) + ' ';
+    }
+    // dennen op de achterheuvel
+    var dennen = '', x, y, hoog;
+    for (x = 3; x < 300; x += 8.5) {
+      y = 119 + 5 * Math.sin(x / 46 + 1);
+      hoog = 9 + (x * 7 % 5);
+      dennen += '<path d="M' + (x - 4) + ' ' + y.toFixed(1) + ' l4 -' + hoog + ' l4 ' + hoog + ' Z" fill="' + (Math.round(x) % 2 ? '#7fcb8c' : '#6bbd80') + '"/>';
+    }
+    // klein vliegend draakje, getekend rond 0,0
+    var draakje = '<g class="verredraak" fill="#6b9d74"><path d="M-5 1 Q-9 -.5 -12 2.5 l2.4 -.4 l-.8 2 Q-8 2.5 -5 3 Z"/>' +
+      '<ellipse cx="0" cy="1.5" rx="6" ry="2.7"/><path d="M4 0 Q7 -4 9.5 -4 l1.5 -1.6 l.3 1.8 Q13.5 -3 12.2 -1.2 Q9 -1 6 2.5 Z"/>' +
+      '<path d="M-2.5 0 L-6 -8.5 L-2.5 -6 L0 -9.5 L2 -6 L3.5 -.5 Z"/>' +
+      '<path d="M-2 3.6 v1.8 M2 3.6 v1.8" stroke="#6b9d74" stroke-width="1" stroke-linecap="round"/><circle cx="10.8" cy="-3" r=".5" fill="#fff"/></g>';
+    // drakengrot rechts: rotsbult, opening, ogen en rook
+    var grot = '<path d="M232 162 Q234 132 246 116 Q256 100 272 101 Q288 102 296 118 Q300 128 300 162 Z" fill="#a59fb8"/>' +
+      '<path d="M280 103 Q291 107 296 118 Q300 128 300 162 H288 Q293 128 280 103 Z" fill="#8c86a2"/>' +
+      '<path d="M239 142 Q241 126 249 115" fill="none" stroke="#c6c1d6" stroke-width="2" stroke-linecap="round" opacity=".7"/>' +
+      '<path d="M242 150 l4 -3 M288 112 l4 4 M258 108 l5 -1.5 M292 140 l4 2" stroke="#8c86a2" stroke-width="1" stroke-linecap="round"/>' +
+      '<path d="M247.5 162 Q246.5 121.5 266 119.5 Q285.5 121.5 284.5 162 Z" fill="#8c86a2"/>' +
+      '<path d="M250 162 Q249 124 266 122 Q283 124 282 162 Z" fill="#3a3350"/>' +
+      '<g class="oog" style="transform-origin:266px 137px"><ellipse cx="261" cy="137" rx="2.7" ry="2.3" fill="#ffd84d"/><ellipse cx="271" cy="137" rx="2.7" ry="2.3" fill="#ffd84d"/>' +
+      '<circle cx="261.4" cy="137.2" r="1.1" fill="#3a3350"/><circle cx="271.4" cy="137.2" r="1.1" fill="#3a3350"/><circle cx="260.7" cy="136.4" r=".45" fill="#fff"/><circle cx="270.7" cy="136.4" r=".45" fill="#fff"/></g>' +
+      '<path d="M262.5 142.5 q3.5 2.4 7 0" fill="none" stroke="#ffd84d" stroke-width=".9" stroke-linecap="round" opacity=".6"/>' +
+      '<circle class="rook r1" cx="264" cy="118" r="3" fill="#fff" opacity=".85"/><circle class="rook r2" cx="267" cy="117" r="3" fill="#e4e1ec" opacity=".85"/><circle class="rook r3" cx="269" cy="119" r="3" fill="#fff" opacity=".85"/>';
+    // rotsjes en een hoopje gouden munten voor de grot
+    var rotsjes = '<ellipse cx="240" cy="158.4" rx="5" ry="3.2" fill="#a59fb8"/><ellipse cx="238.8" cy="157.4" rx="2.4" ry="1.1" fill="#c6c1d6"/>' +
+      '<ellipse cx="246.4" cy="160" rx="3" ry="2" fill="#bdb7cc"/><ellipse cx="283" cy="155" rx="4" ry="2.8" fill="#8c86a2"/><ellipse cx="282" cy="154.2" rx="1.8" ry=".9" fill="#a59fb8"/>';
+    var munten = '<g fill="#ffd166" stroke="#d99a2b" stroke-width=".4">' + [[288, 161], [293, 162], [297, 160.6], [290.4, 159], [295, 158.6], [292.6, 156.6]].map(function (p) {
+      return '<ellipse cx="' + p[0] + '" cy="' + p[1] + '" rx="2.6" ry="1.3"/>';
+    }).join('') + '</g><path class="glinster" d="M296 151 l.9 2.1 2.1 .9 -2.1 .9 -.9 2.1 -.9 -2.1 -2.1 -.9 2.1 -.9 Z" fill="#fff"/>';
+    // valhek: half opgehaald, spijlen van de boog tot y 141
+    var spijlen = '', punten = '';
+    [-9, -4.5, 0, 4.5, 9].forEach(function (dx) {
+      var top = 139.5 - Math.sqrt(169 - dx * dx);
+      spijlen += 'M' + (150 + dx) + ' ' + top.toFixed(1) + ' V139.6 ';
+      punten += '<path d="M' + (150 + dx - 1.1) + ' 139.3 h2.2 l-1.1 1.7 Z"/>';
+    });
+    var valhek = '<path d="' + spijlen + 'M140.2 131 H159.8 M137.6 136 H162.4" fill="none" stroke="#8f96a8" stroke-width="1.2"/><g fill="#8f96a8">' + punten + '</g>';
+    // klimop op de linker hoektoren
+    var klimop = '<path d="M70 164 Q74 146 71 130 Q75 118 72 106" fill="none" stroke="#4fa35a" stroke-width="1.4"/>' +
+      [[71, 156], [73, 146], [71, 137], [72, 127], [74, 118], [73, 110]].map(function (p, n) {
+        return '<ellipse cx="' + (p[0] + (n % 2 ? 2 : -2)) + '" cy="' + p[1] + '" rx="2.2" ry="1.5" fill="#5fb96a"/>';
+      }).join('');
+    // schildje met gouden kruis op de donjon
+    var schild = '<path d="M144 84 h12 v7 q0 6 -6 9 q-6 -3 -6 -9 Z" fill="#d8433b" stroke="#ffd166" stroke-width=".9"/><path d="M150 86.2 v11 M146.2 90.2 h7.6" stroke="#ffd166" stroke-width="1.6" stroke-linecap="round"/>';
+    // losse steenstreepjes
+    var stenen = '<g stroke="#9d97b0" stroke-width="1" stroke-linecap="round" opacity=".85"><path d="M96 119 h6 M116 136 h6 M97 154 h7 M117 157 h5 M178 119 h6 M197 136 h6 M179 157 h6 M198 154 h6 ' +
+      'M134 66 h6 M159 81 h6 M134 101 h6 M160 99 h5 M83 106 h6 M84 128 h6 M83 152 h6 M211 106 h6 M222 128 h6 M212 152 h6 M127 121 h4 M169 122 h4 M126 156 h5 M169 157 h5 ' +
+      'M103 78 h5 M112 96 h5 M185 76 h5 M192 96 h5"/></g>';
+    // tien bloemetjes onderaan links en rechts
+    var bloemen = [[12, 182, '#fff'], [26, 190, '#ffd166'], [44, 188, '#e63946'], [62, 192, '#fff'], [84, 190, '#ffd166'], [216, 190, '#e63946'], [236, 188, '#fff'], [256, 191, '#ffd166'], [276, 185, '#e63946'], [290, 190, '#fff']].map(function (b) {
+      return '<g class="bloem"><path d="M' + b[0] + ' ' + (b[1] + 5) + ' V' + b[1] + '" stroke="#4fa35a" stroke-width="1"/><circle cx="' + b[0] + '" cy="' + b[1] + '" r="2.4" fill="' + b[2] + '"/><circle cx="' + b[0] + '" cy="' + b[1] + '" r=".9" fill="#f29f05"/></g>';
+    }).join('');
+
+    return '<svg viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true"><defs>' +
+      '<radialGradient id="rz"><stop offset="0" stop-color="#fffbe0"/><stop offset=".4" stop-color="#ffe98f"/><stop offset="1" stop-color="#ffe98f" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="rg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9ea93"/><stop offset="1" stop-color="#68c26a"/></linearGradient>' +
+      '<linearGradient id="rm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b3adc4"/><stop offset=".45" stop-color="#d9d4e6"/><stop offset="1" stop-color="#a39db6"/></linearGradient>' +
+      '<linearGradient id="rl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c9c4d8"/><stop offset=".45" stop-color="#eeeaf5"/><stop offset="1" stop-color="#bdb7cc"/></linearGradient>' +
+      '<linearGradient id="rd" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e0574e"/><stop offset=".42" stop-color="#f58a7c"/><stop offset="1" stop-color="#b8302a"/></linearGradient>' +
+      '<linearGradient id="rw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9e2fa"/><stop offset="1" stop-color="#6fc3ee"/></linearGradient></defs>' +
+      // 1. zon, wolken, vogels en het draakje in de verte
+      '<circle class="zonnegloed" cx="48" cy="34" r="40" fill="url(#rz)"/><path class="stralen" d="' + stralen + '" stroke="#ffe98f" stroke-width="2.4" stroke-linecap="round" opacity=".85"/><circle cx="48" cy="34" r="13" fill="#fff3b0"/>' +
+      '<g class="wolk" fill="#fff" opacity=".93"><ellipse cx="226" cy="44" rx="24" ry="8"/><ellipse cx="242" cy="38" rx="16" ry="8"/><ellipse cx="214" cy="39" rx="12" ry="6"/></g>' +
+      '<g class="wolk traag" fill="#fff" opacity=".88"><ellipse cx="118" cy="24" rx="20" ry="6.5"/><ellipse cx="106" cy="19" rx="13" ry="6"/></g>' +
+      draakje + '<g fill="none" stroke="#5d5870" stroke-width="1.2" stroke-linecap="round"><path class="vogel" d="M0 0 q3 -3.5 6 0 q3 -3.5 6 0"/><g transform="translate(0 22)"><path class="vogel laat" d="M0 0 q2.4 -3 5 0 q2.4 -3 5 0"/></g></g>' +
+      // 2. bergen met sneeuwtopjes
+      '<path d="M0 122 L28 98 L54 112 L88 86 L124 114 L168 108 L206 88 L232 104 L264 62 L300 96 V200 H0 Z" fill="#b9c0d8" opacity=".85"/>' +
+      '<path d="M22 103.1 L28 98 L34 101.2 L30.5 100.6 L28 103.5 L25.5 101.5 Z M81 91.4 L88 86 L96 92.2 L91 90.5 L87.5 93.5 L84.5 90.5 Z M198 92.2 L206 88 L213 92.3 L208.5 91 L205 94 L202 91.5 Z M253 76.4 L264 62 L276 73.3 L270 71.5 L265 77 L260 72.5 Z" fill="#fff" opacity=".85"/>' +
+      // 3. dennen en achterheuvel
+      dennen + '<path d="M0 128 Q70 106 150 122 T300 118 V200 H0 Z" fill="#a9dd8f"/>' +
+      // 4. drakengrot
+      grot +
+      // 5. voorheuvel met rotsjes, munten en appelbomen
+      '<path d="M0 152 Q90 136 170 152 T300 148 V200 H0 Z" fill="url(#rg)"/>' + rotsjes + munten + boom(22, 140, 1) + boom(52, 146, 0.65) +
+      // 6. slotgracht en graseilandje
+      '<ellipse cx="150" cy="171" rx="116" ry="14" fill="#4f9fd0"/><ellipse cx="150" cy="169.8" rx="115" ry="13.3" fill="url(#rw)"/>' +
+      '<ellipse class="glinster" cx="74" cy="173" rx="14" ry="2.2" fill="#fff" opacity=".55"/><ellipse class="glinster" cx="226" cy="174" rx="12" ry="2" fill="#fff" opacity=".5"/>' +
+      '<ellipse class="rimpel" cx="62" cy="170" rx="7" ry="2" fill="none" stroke="#fff" stroke-width=".8"/><ellipse class="rimpel later" cx="236" cy="170" rx="7" ry="2" fill="none" stroke="#fff" stroke-width=".8"/>' +
+      '<ellipse cx="92" cy="178.5" rx="4.6" ry="1.7" fill="#5fb96a"/><ellipse cx="206" cy="179" rx="4.2" ry="1.6" fill="#5fb96a"/><circle cx="92" cy="177.8" r="1.4" fill="#fff"/>' +
+      '<ellipse cx="150" cy="164.5" rx="88" ry="7.5" fill="#8fcf7d"/><ellipse cx="150" cy="164.5" rx="80" ry="4" fill="#3f8f4d" opacity=".3"/>' +
+      // 7. de burcht: donjon, slanke torens, weermuur, hoektorens en poortgebouw
+      '<rect x="130" y="60" width="40" height="104" fill="url(#rl)"/>' + kantelen(128, 172, 60, 5, '#e4e0ee') +
+      '<path d="M150 56 V30" stroke="#6b6580" stroke-width="1.6" stroke-linecap="round"/><path class="vlag" d="M150 30.5 q8 -3.5 17 3 q-9 1.5 -17 8 Z" fill="#e0574e"/><circle cx="150" cy="30" r="1.9" fill="#ffd166"/>' +
+      venster(141, 73) + venster(159, 73) + schild +
+      toren(110, 70, 10, 164) + toren(190, 70, 10, 164) + dak(110, 44, 13, 26, '#e0574e') + dak(190, 44, 13, 26, '#3b6fd6') +
+      venster(110, 84) + venster(190, 84) + schietgat(110, 100) + schietgat(190, 100) +
+      '<rect x="82" y="112" width="136" height="52" fill="url(#rm)"/>' + kantelen(82, 218, 112, 14, '#cfcadd') +
+      wimpel(110) + wimpel(190) + venster(110, 144) + venster(190, 144) + schietgat(99, 127) + schietgat(119.5, 127) + schietgat(180.5, 127) + schietgat(201, 127) +
+      hoektoren(80) + hoektoren(220) + klimop +
+      '<rect x="124" y="108" width="52" height="56" fill="url(#rl)"/>' + kantelen(122, 178, 108, 6, '#e4e0ee') + schietgat(138, 117) + schietgat(162, 117) + stenen +
+      '<path d="M134 164 V139 a16 16 0 0 1 32 0 V164 Z" fill="#8f889e"/><path d="M137 164 V139.5 a13 13 0 0 1 26 0 V164 Z" fill="#3a3350"/>' + valhek +
+      fakkel(129) + fakkel(171) +
+      // 8. ophaalbrug met kettingen en het zandpad
+      '<path d="M137 163 H163 L172 182 H128 Z" fill="#b07a45"/>' +
+      '<path d="M135.1 167 H164.9 M133 171.5 H167 M130.6 176.5 H169.4" stroke="#8a5a30" stroke-width=".7"/><path d="M137 163 L128 182 M163 163 L172 182" stroke="#8a5a30" stroke-width="1.4" stroke-linecap="round"/>' +
+      '<path d="M135.5 129 L129.5 180 M164.5 129 L170.5 180" stroke="#5d5870" stroke-width="1.1" stroke-dasharray="1.6 1.2"/><circle cx="135.5" cy="129" r="1.3" fill="#5d5870"/><circle cx="164.5" cy="129" r="1.3" fill="#5d5870"/>' +
+      '<path d="M128 182 Q124 191 108 200 H192 Q176 191 172 182 Z" fill="#ecd9ae"/>' +
+      '<g fill="#d9c391"><ellipse cx="144" cy="187" rx="3.4" ry="1.3"/><ellipse cx="158" cy="191" rx="4" ry="1.4"/><ellipse cx="138" cy="195" rx="4.4" ry="1.5"/><ellipse cx="163" cy="197" rx="4" ry="1.4"/></g>' +
+      // 9. struiken naast de gracht en bloemetjes onderaan
+      struik(8, 170, 1) + struik(30, 177, 0.8) + struik(270, 175, 0.9) + struik(284, 169, 0.7) + bloemen + '</svg>';
+  }
+  // De binnenkant van de burcht: een warme ridderzaal. Ook hier kan het kind dingen neerzetten.
+  function burchtBinnenTekening() {
+    var x, y, rij, i, voegen = '', planken = '', bandvoegen = '';
+    // Rond af op een decimaal, zodat er geen lange kommagetallen in de uitvoer komen.
+    function n(v) { return String(Math.round(v * 10) / 10); }
+    // Een vlam: bladvorm met de punt omhoog, flakkert vanaf de voet.
+    function vlam(cx, voet, breed, hoog, kleur) {
+      return '<path class="vlam" d="M' + n(cx) + ' ' + n(voet) + ' Q' + n(cx - breed) + ' ' + n(voet - hoog * 0.4) + ' ' + n(cx) + ' ' + n(voet - hoog) +
+        ' Q' + n(cx + breed) + ' ' + n(voet - hoog * 0.4) + ' ' + n(cx) + ' ' + n(voet) + ' Z" fill="' + kleur + '"/>';
+    }
+    // Blokkenpatroon in de muur: rijen van 14 hoog, om en om verspringend.
+    for (rij = 0; rij < 8; rij++) {
+      y = 7 + rij * 14;
+      if (rij > 0) voegen += 'M0 ' + y + ' H300 ';
+      for (x = 14 + (rij % 2) * 14; x < 300; x += 28) voegen += 'M' + x + ' ' + y + ' V' + Math.min(y + 14, 112) + ' ';
+    }
+    for (x = 22; x < 300; x += 32) bandvoegen += 'M' + x + ' 113 V128 ';
+    // Plankennaden in perspectief, zelfde formule als de tegels in de troonzaal.
+    function bovenX(xb) { return 150 + (xb - 150) * 0.5625; }
+    function naadX(xb, hoogte) { return bovenX(xb) + (xb - bovenX(xb)) * (hoogte - 130) / 70; }
+    for (x = -150; x <= 450; x += 25) planken += 'M' + bovenX(x).toFixed(1) + ' 130 L' + x + ' 200 ';
+    // Korte dwarsnaden: de kopse kanten van de planken, verspringend.
+    for (i = 0, x = -150; x < 450; x += 25, i++) {
+      [i % 2 ? 148 : 160, i % 2 ? 178 : 188].forEach(function (h) {
+        planken += 'M' + naadX(x, h).toFixed(1) + ' ' + h + ' H' + naadX(x + 25, h).toFixed(1) + ' ';
+      });
+    }
+    // Boograam in de steen, zonder gordijnen.
+    function raam(m) {
+      return '<path d="M' + (m - 20) + ' 100 V53 a20 20 0 0 1 40 0 V100 Z" fill="#a59fb8"/>' +
+        '<path d="M' + (m - 17) + ' 98 V53 a17 17 0 0 1 34 0 V98 Z" fill="url(#zs)"/>' +
+        '<circle cx="' + (m + 7) + '" cy="52" r="5" fill="#fff3b0"/>' +
+        '<path d="M' + (m - 17) + ' 98 V87 Q' + (m - 4) + ' 74 ' + (m + 17) + ' 88 V98 Z" fill="#8fcf7a"/>' +
+        '<path d="M' + m + ' 36 V98 M' + (m - 17) + ' 68 H' + (m + 17) + '" stroke="#a59fb8" stroke-width="2.4" fill="none"/>' +
+        '<rect x="' + (m - 23) + '" y="97" width="46" height="5" rx="1.5" fill="#c9c4d8"/><rect x="' + (m - 21) + '" y="101" width="42" height="1.2" fill="#8f89a6"/>';
+    }
+    // Houten wielkroonluchter met drie kaarsen.
+    function lamp(m) {
+      var kaarsen = [-10, 10, 0].map(function (dx) {
+        var top = dx ? 16 : 18.5;
+        return '<rect x="' + n(m + dx - 1.2) + '" y="' + top + '" width="2.4" height="7" fill="#fff6e0"/>' +
+          '<ellipse class="vlam" cx="' + (m + dx) + '" cy="' + n(top - 2.6) + '" rx="1.7" ry="3" fill="#ffb703"/>';
+      }).join('');
+      return '<g class="lamp"><path d="M' + m + ' -2 V9 M' + m + ' 9 L' + (m - 13) + ' 24 M' + m + ' 9 L' + (m + 13) + ' 24" stroke="#6b4220" stroke-width="1.1" fill="none"/>' +
+        '<ellipse cx="' + m + '" cy="25" rx="14" ry="3.6" fill="#8a5a2b" stroke="#6b4220" stroke-width="1"/>' +
+        '<ellipse cx="' + m + '" cy="24.4" rx="9" ry="1.8" fill="#6b4220"/>' + kaarsen +
+        '<circle cx="' + m + '" cy="29.6" r="1.8" fill="#ffd166"/></g>';
+    }
+    // Hangend vaandel: het gouden stokje hangt vast, het doek wiegt.
+    function vaandel(m, kleur) {
+      return '<rect x="' + (m - 10) + '" y="40" width="20" height="2.4" rx="1.2" fill="#ffd166"/><circle cx="' + (m - 10) + '" cy="41.2" r="2" fill="#ffd166"/><circle cx="' + (m + 10) + '" cy="41.2" r="2" fill="#ffd166"/>' +
+        '<g class="vlagje"><path d="M' + (m - 8) + ' 42 H' + (m + 8) + ' V90 L' + m + ' 83 L' + (m - 8) + ' 90 Z" fill="' + kleur + '"/>' +
+        '<path d="M' + (m - 8) + ' 46 H' + (m + 8) + '" stroke="#ffd166" stroke-width="1.2" fill="none"/>' +
+        '<path d="M' + m + ' 54 l2.1 4.6 4.9 .6 -3.7 3.4 1 4.9 -4.3 -2.5 -4.3 2.5 1 -4.9 -3.7 -3.4 4.9 -.6 Z" fill="#ffd166"/></g>';
+    }
+    // Muurfakkel met vlam en gloed.
+    function fakkel(m) {
+      return '<g opacity=".3"><circle class="gloed" cx="' + m + '" cy="57" r="10" fill="#ffb703"/></g>' +
+        '<rect x="' + (m - 3.5) + '" y="72" width="7" height="2.6" rx="1" fill="#6b4220"/>' +
+        '<path d="M' + n(m - 1.8) + ' 64 H' + n(m + 1.8) + ' L' + n(m + 0.8) + ' 79 H' + n(m - 0.8) + ' Z" fill="#6b4220"/>' +
+        '<rect x="' + (m - 3) + '" y="62" width="6" height="3" rx="1" fill="#8a5a2b"/>' +
+        vlam(m, 63, 6.5, 12, '#ff9f43') + vlam(m, 63, 3.4, 7, '#ffe27a');
+    }
+    // Zwaard, rechtop getekend en daarna gedraaid om het midden boven de schouw.
+    function zwaard(hoek) {
+      return '<g transform="rotate(' + hoek + ' 53 37)"><path d="M51.8 20 L53 15 L54.2 20 V49 H51.8 Z" fill="#c9ced9"/><path d="M53 17 V49" stroke="#aeb4c2" stroke-width=".5" fill="none"/>' +
+        '<rect x="47" y="49" width="12" height="2.4" rx="1.2" fill="#ffd166"/><rect x="52" y="51.4" width="2" height="5.6" fill="#6b4220"/><circle cx="53" cy="58.2" r="1.7" fill="#ffd166"/></g>';
+    }
+    return '<svg viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true"><defs>' +
+      '<linearGradient id="zw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9b3c8"/><stop offset="1" stop-color="#d5d0e0"/></linearGradient>' +
+      '<linearGradient id="zf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3c9a0"/><stop offset="1" stop-color="#c9a373"/></linearGradient>' +
+      '<linearGradient id="zs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fc4f2"/><stop offset="1" stop-color="#ffe9c9"/></linearGradient></defs>' +
+      // Muur met voegen, stenen band onderaan en houten balk bovenaan.
+      '<rect width="300" height="131" fill="url(#zw)"/><path d="' + voegen + '" stroke="#a59fb8" stroke-width=".8" opacity=".5" fill="none"/>' +
+      '<rect y="112" width="300" height="19" fill="#a59fb8"/><rect y="111" width="300" height="2" fill="#8f89a6"/><path d="' + bandvoegen + '" stroke="#8f89a6" stroke-width=".8" opacity=".5" fill="none"/>' +
+      '<rect width="300" height="7" fill="#8a5a2b"/><rect y="6" width="300" height="1.4" fill="#6b4220"/>' +
+      // Houten vloer met plankennaden en plint.
+      '<rect y="130" width="300" height="70" fill="url(#zf)"/><path d="' + planken + '" stroke="#b98f5e" stroke-width=".8" opacity=".75" fill="none"/><rect y="128" width="300" height="3.5" fill="#8a5a2b"/>' +
+      raam(248) +
+      // Haard: lichtvlek op de vloer, stenen omlijsting, boog, opening met vuur.
+      '<g opacity=".25"><ellipse class="gloed" cx="53" cy="138" rx="30" ry="5.5" fill="#ff9f43"/></g>' +
+      '<rect x="24" y="66" width="58" height="65" fill="#a59fb8" stroke="#8f89a6" stroke-width="1"/>' +
+      '<path d="M24 79 H82 M24 92 H82 M24 105 H82 M24 118 H82 M38 66 V79 M53 66 V79 M68 66 V79 M27.5 92 V105 M78.5 92 V105 M27.5 118 V131 M78.5 118 V131" stroke="#8f89a6" stroke-width=".8" fill="none"/>' +
+      '<path d="M30 131 V91 Q53 70 76 91 V131 Z" fill="#bdb7cc"/><path d="M33 131 V92 Q53 74 73 92 V131 Z" fill="#3a3350"/>' +
+      '<path d="M49.5 77.5 H56.5 L55.6 85 H50.4 Z" fill="#c9c4d8"/>' +
+      '<g opacity=".55"><ellipse class="gloed" cx="53" cy="117" rx="17" ry="13" fill="#ff9f43"/></g>' +
+      vlam(44.5, 126, 9, 17, '#ff9f43') + vlam(61.5, 126, 9, 19, '#ff9f43') + vlam(53, 127, 13, 28, '#ffb703') + vlam(53, 127, 6.5, 15, '#ffe27a') +
+      '<rect x="41" y="124" width="24" height="4.6" rx="2.3" fill="#6b4220" transform="rotate(-8 53 126.3)"/><rect x="41" y="125" width="24" height="4.6" rx="2.3" fill="#8a5a2b" transform="rotate(8 53 127.3)"/>' +
+      '<circle cx="64.6" cy="128.9" r="1.5" fill="#e3c9a0"/>' +
+      '<rect x="20" y="60" width="66" height="8" rx="2" fill="#8a5a2b"/><rect x="22" y="66.4" width="62" height="1.4" fill="#6b4220"/>' +
+      // Boven de schouw: gekruiste zwaarden met een schild ervoor.
+      zwaard(-42) + zwaard(42) +
+      '<path d="M45 29.5 H61 V39 Q61 46 53 49.5 Q45 46 45 39 Z" fill="#c8423c" stroke="#ffd166" stroke-width="1.1"/><path d="M53 32 V46.5 M47.5 37 H58.5" stroke="#ffd166" stroke-width="2" fill="none"/>' +
+      // Baldakijn met gouden franje boven de troon.
+      '<path d="M110 22 Q150 6 190 22 L186 37 Q150 25 114 37 Z" fill="#c8423c"/><path d="M114 37 Q150 25 186 37 l-6 7 -6 -6 -6 6 -6 -7 -6 6 -6 -6 -6 6 -6 -6 -6 7 -6 -6 -6 6 Z" fill="#ffd166"/>' +
+      // Podium en troon: zelfde plek en maat als in de troonzaal.
+      '<rect x="100" y="124" width="100" height="9" rx="2" fill="#a59fb8"/><rect x="109" y="117" width="82" height="8" rx="2" fill="#bdb7cc"/>' +
+      '<path d="M128 119 V60 Q150 40 172 60 V119 Z" fill="#8a5a2b"/><path d="M133.5 117 V64 Q150 49 166.5 64 V117 Z" fill="#c8423c"/>' +
+      '<path d="M143 61.5 V53 l3.5 3.6 3.5 -5.8 3.5 5.8 3.5 -3.6 V61.5 Z" fill="#ffd166"/><circle cx="150" cy="58.6" r="1.1" fill="#3b6fd6"/>' +
+      '<rect x="124" y="102" width="52" height="11" rx="4" fill="#e0574e"/><rect x="120" y="92" width="9" height="27" rx="3.5" fill="#6b4220"/><rect x="171" y="92" width="9" height="27" rx="3.5" fill="#6b4220"/>' +
+      '<circle cx="124.5" cy="91" r="4" fill="#ffd166"/><circle cx="175.5" cy="91" r="4" fill="#ffd166"/><circle cx="128" cy="59" r="3" fill="#ffd166"/><circle cx="172" cy="59" r="3" fill="#ffd166"/>' +
+      // Rode loper met gouden randen.
+      '<path d="M134 133 H166 L196 200 H104 Z" fill="#c8423c"/><path d="M137.5 133 L111 200 M162.5 133 L189 200" stroke="#ffd166" stroke-width="1.6" fill="none"/>' +
+      fakkel(116) + fakkel(184) + vaandel(98, '#3b6fd6') + vaandel(202, '#d6453d') +
+      // Stenen zuilen aan de randen met gouden bandjes.
+      '<rect width="13" height="131" fill="#c9c4d8"/><rect x="287" width="13" height="131" fill="#c9c4d8"/><rect y="0" width="16" height="6" fill="#ffd166"/><rect x="284" width="16" height="6" fill="#ffd166"/><rect y="124" width="17" height="8" fill="#ffd166"/><rect x="283" y="124" width="17" height="8" fill="#ffd166"/>' +
+      '<path d="M3.5 8 V122 M9.5 8 V122 M290.5 8 V122 M296.5 8 V122" stroke="#b3adc6" stroke-width="1" fill="none"/>' +
+      lamp(96) + lamp(204) +
+      // Kleine fonkels op de muur, de vloer blijft leeg.
+      '<g class="fonkel" fill="#fff8d6"><path d="M70 22 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1 Z"/><path d="M238 44 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1 Z"/><path d="M150 72 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1 Z"/><path d="M170 13 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1 Z"/><path d="M36 50 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1 Z"/></g></svg>';
+  }
+  // ---------- werelden ----------
+  // Elke wereld heeft zijn eigen cadeaus, platen en hoofdfiguur. De regels (rijden, zitten, slapen, dragen, tikken) zijn
+  // voor alle werelden gelijk; wat verschilt staat hier. De levels tellen voor alle werelden samen.
+  var WERELDEN = {
+    kasteel: {
+      naam: 'Prinsessenkasteel', huis: 'kasteel', hetHuis: 'Het kasteel', tuin: 'de tuin', inrichten: 'Kasteel inrichten', figuren: ['Prinses', 'Prins'],
+      held: 'prinses', rijdieren: ['eenhoorn'], zadel: { eenhoorn: 0.775 }, liggers: KATTEN, knuffel: 'beer', opTafel: OP_TAFEL,
+      namen: { cupcake: 'Het cakeje', beer: 'De knuffelbeer' }, kijktRechts: ['eenhoorn'],
+      spullen: SPULLEN, maat: MAAT, groot: GROOT, beweging: BEWEGING, reactie: REACTIE, maatjes: MAATJES, draagbaar: DRAAGBAAR, plekkenOp: PLEKKEN_OP,
+      buiten: KASTEEL_SVG, binnen: BINNEN_SVG, doel: IK.kasteel, vonk: IK.hart, confetti: [IK.ster, IK.hart, IK.fonkel, IK.bloem],
+      heldTekening: heldTekeningKasteel, heldInBed: heldInBedKasteel, knuffelInBed: beerInBed,
+      ligTekening: function (id) { return katLigTekening.apply(null, KAT_KLEUR[id]); },
+      heldNaam: function () { return staat.held === 'prins' ? 'De prins' : 'De prinses'; }, draagZin: draagZinKasteel, zetHeld: zetHeldKasteel
+    }
+  };
+  // De ridderburcht. Ronde 1: de eerste twaalf cadeaus; 'komtNog' laat zien dat er nog meer cadeaus aankomen.
+  var BURCHT_KAT = ['#463e5e', '#6a6288', '#2b2440', '#ffd166', '#e0453d'];
+  var BURCHT_SPULLEN = [
+    ['hond', hondTekening(), 'een hond'], ['draak', draakTekening(), 'een draak'], ['vlag', vaandelTekening(), 'een vlag'], ['helm', helmTekening(), 'een helm'],
+    ['ridder', '', 'een ridder'], ['schild', schildTekening(), 'een schild'], ['knuffeldraak', knuffeldraakTekening(), 'een knuffeldraak'], ['zwaard', zwaardTekening(), 'een zwaard'],
+    ['bed', burchtBedTekening(), 'een bed'], ['zwartekat', katTekening.apply(null, BURCHT_KAT), 'een zwarte kat'], ['vlieger', vliegerTekening(), 'een drakenvlieger'], ['vleermuis', vleermuisTekening(), 'een vleermuis']
+  ];
+  var CADEAU_BEELD = cadeauTekening();   // voor 'komt nog': een dicht cadeau
+  WERELDEN.burcht = {
+    naam: 'Ridderburcht', huis: 'burcht', hetHuis: 'De burcht', tuin: 'het veld', inrichten: 'Burcht inrichten', komtNog: true,
+    held: 'ridder', rijdieren: ['draak'], zadel: { draak: 0.775 }, liggers: ['hond', 'zwartekat'], knuffel: 'knuffeldraak', opTafel: [],
+    namen: {}, kijktRechts: ['draak', 'hond'],
+    spullen: BURCHT_SPULLEN,
+    maat: { hond: 1.1, draak: 1.6, ridder: 1.35, bed: 1.5, zwartekat: 1.15, helm: 0.8, schild: 0.85, zwaard: 0.9, vlag: 1.2, vlieger: 1, vleermuis: 0.8 },
+    groot: ['draak', 'ridder', 'bed'],
+    beweging: { hond: 'dier', draak: 'dier', zwartekat: 'dier', helm: 'ding', schild: 'ding', zwaard: 'ding', vlieger: 'lucht', vleermuis: 'lucht' },
+    reactie: {
+      hond: ['spring', 'blaf', 'ster'], draak: ['steiger', 'grom', 'vlam'], ridder: ['spring', 'giechel', 'ster'], knuffeldraak: ['wiebel', 'piepje', 'ster'],
+      zwartekat: ['spring', 'miauw', 'ster', 0.84], vlag: ['wiebel', 'pling', 'ster', 0.6], helm: ['fonkel', 'tok', 'fonkel'], schild: ['fonkel', 'tok', 'fonkel'],
+      zwaard: ['fonkel', 'pling', 'fonkel', 1.3], bed: ['veer', 'plof', 'ster'], vlieger: ['vlieg', 'fladder', 'ster'], vleermuis: ['vlieg', 'piepje', 'ster']
+    },
+    maatjes: ['hond', 'draak', 'zwartekat'], draagbaar: { helm: 1, schild: 1, zwaard: 1 },
+    plekkenOp: { bed: { dier: [[0.78, 0.66]] }, draak: { held: [[0.443, 0.455]] } },
+    buiten: burchtTekening(), binnen: burchtBinnenTekening(), doel: IK.burcht, vonk: IK.vlam, confetti: [IK.ster, IK.vlam, IK.fonkel, IK.schild],
+    heldTekening: ridderTekening, heldInBed: ridderInBed, knuffelInBed: knuffeldraakInBed,
+    ligTekening: function (id) { return id === 'hond' ? hondLigTekening() : katLigTekening.apply(null, BURCHT_KAT); },
+    heldNaam: function () { return 'De ridder'; },
+    draagZin: function (id) { return { helm: 'zet de helm op', schild: 'pakt het schild', zwaard: 'pakt het zwaard' }[id]; },
+    zetHeld: function () { BURCHT_SPULLEN[4][1] = ridderTekening(); }
+  };
+  var W = WERELDEN.kasteel;   // de wereld die nu aan staat
+  function zetWereld() {
+    if (!WERELDEN[staat.wereld]) staat.wereld = 'kasteel';
+    W = WERELDEN[staat.wereld];
+    SPULLEN = W.spullen; MAAT = W.maat; GROOT = W.groot; BEWEGING = W.beweging; REACTIE = W.reactie; MAATJES = W.maatjes; DRAAGBAAR = W.draagbaar; PLEKKEN_OP = W.plekkenOp;
+    document.body.setAttribute('data-wereld', staat.wereld);
+    zetHeld();
+  }
   function rondjesTotaal() { return Object.keys(staat.dagen).reduce(function (som, d) { return som + staat.dagen[d]; }, 0); }
   function levelNu() { var r = rondjesTotaal(), l = 0; while (l < LEVEL_BIJ.length && LEVEL_BIJ[l] <= r) l++; return l; }
   function spul(id) { return SPULLEN.filter(function (x) { return x[0] === id; })[0]; }
-  function heeft(id) { return staat.kasteel.vrij.indexOf(id) >= 0; }
-  function geplaatst(id) { return !!(staat.kasteel.dingen[id] || staat.kasteel.binnen[id] || draagt(id)); }
+  function heeft(id) { return ks().vrij.indexOf(id) >= 0; }
+  function geplaatst(id) { return !!(ks().dingen[id] || ks().binnen[id] || draagt(id)); }
   function losseSpullen() { return SPULLEN.filter(function (x) { return heeft(x[0]) && !geplaatst(x[0]); }); }
   function volgendeDingen(n) { return SPULLEN.filter(function (x) { return !heeft(x[0]); }).slice(0, n); }
   // Geeft voor elk gehaald level het eerstvolgende ding dat ze nog niet heeft. Wat ze heeft raakt ze nooit kwijt.
   function geefNieuw() {
     var nieuw = [];
-    while (staat.kasteel.vrij.length < levelNu()) {
+    while (ks().vrij.length < levelNu()) {
       var x = volgendeDingen(1)[0];
       if (!x) break;
-      staat.kasteel.vrij.push(x[0]); nieuw.push(x);
+      ks().vrij.push(x[0]); nieuw.push(x);
     }
     return nieuw;
   }
-  function isBinnen() { return staat.kasteel.kant === 'binnen'; }
-  function plaatDingen() { return isBinnen() ? staat.kasteel.binnen : staat.kasteel.dingen; }
+  function isBinnen() { return ks().kant === 'binnen'; }
+  function plaatDingen() { return isBinnen() ? ks().binnen : ks().dingen; }
   function kasteelPlaat(bewerk, neer) {
     var d = plaatDingen();
     // van achter naar voor: wat lager op de plaat staat is dichterbij; wat op een meubel hoort staat net voor dat meubel
-    function diepte(id) { var a = opAnker(id, d); return a && a !== 'troon' ? d[a][1] + (id === 'prinses' ? 0.01 : id === 'beer' ? 0.02 : 0.03) : d[id][1]; }
+    function diepte(id) { var a = opAnker(id, d); return a && a !== 'troon' ? d[a][1] + (id === W.held ? 0.01 : id === W.knuffel ? 0.02 : 0.03) : d[id][1]; }
     var dingen = Object.keys(d).filter(function (id) { return spul(id); }).sort(function (a, b) { return diepte(a) - diepte(b); }).map(function (id, nr) {
       var x = spul(id), p = d[id], beeld = beeldVan(id, d);
       var stil = opAnker(id, d) || ridders(id, d).length;   // wat ergens op zit, en het meubel of dier eronder, beweegt niet los van elkaar
@@ -2167,7 +2763,7 @@
       return bewerk ? '<button class="' + klasse + ' sleep" data-id="' + id + '"' + stijl + ' aria-label="' + x[2] + '">' + beeld + '</button>'
         : '<span class="' + klasse + '" data-id="' + id + '"' + stijl + '>' + beeld + '</span>';
     }).join('');
-    return '<div class="scene' + (bewerk ? ' bewerk' : '') + (isBinnen() ? ' binnen' : '') + '" id="scene">' + (isBinnen() ? BINNEN_SVG : KASTEEL_SVG) + dingen +
+    return '<div class="scene' + (bewerk ? ' bewerk' : '') + (isBinnen() ? ' binnen' : '') + (staat.wereld === 'kasteel' ? '' : ' ' + staat.wereld) + '" id="scene">' + (isBinnen() ? W.binnen : W.buiten) + dingen +
       (!bewerk && !isBinnen() ? '<button class="deur" id="deur" aria-label="Naar binnen"></button>' : '') + '</div>';
   }
   // Oudere opslag bijwerken: vaste plekken worden vrije plekken, en er komt een binnenkant en een lijst van wat ze heeft.
@@ -2194,23 +2790,24 @@
   // level, rondjes tot het volgende level als bolletjes, en wat er dan vrijkomt als schaduw met een slotje
   function levelRij() {
     var l = levelNu(), komt = volgendeDingen(1)[0], uit = '<div class="levelrij"><div class="levelbol" aria-label="Level ' + l + '"><small>level</small>' + l + '</div>';
-    if (l < LEVEL_BIJ.length && komt) {
+    if (l < LEVEL_BIJ.length && (komt || W.komtNog)) {
       var nodig = LEVEL_BIJ[l] - LEVEL_BIJ[l - 1], gedaan = rondjesTotaal() - LEVEL_BIJ[l - 1], pips = '';
       for (var i = 0; i < nodig; i++) pips += '<span class="pip' + (i < gedaan ? ' vol' : '') + '"></span>';
       uit += '<div class="pips" aria-label="' + gedaan + ' van de ' + nodig + ' rondjes">' + pips + '</div>' +
-        '<div class="volgend' + (isGroot(komt[0]) ? ' groot' : '') + '" aria-label="Dit krijg je bij level ' + (l + 1) + '"><span class="silhouet">' + komt[1] + '</span><span class="slot">' + IK.slot + '</span></div>';
+        (komt ? '<div class="volgend' + (isGroot(komt[0]) ? ' groot' : '') + '" aria-label="Dit krijg je bij level ' + (l + 1) + '"><span class="silhouet">' + komt[1] + '</span><span class="slot">' + IK.slot + '</span></div>'
+          : '<div class="volgend komtnog" aria-label="Het cadeau voor level ' + (l + 1) + ' komt nog"><span class="silhouet">' + CADEAU_BEELD + '</span><small>komt nog</small></div>');
     }
     return uit + '</div>';
   }
   function inrichtKnop() {
     var los = losseSpullen().length;
-    return '<button class="inricht" id="inricht" aria-label="Kasteel inrichten">' + IK.palet + (los ? '<span class="teller">' + los + '</span>' : '') + '</button>';
+    return '<button class="inricht" id="inricht" aria-label="' + W.inrichten + '">' + IK.palet + (los ? '<span class="teller">' + los + '</span>' : '') + '</button>';
   }
   // de knop waarmee ze naar binnen of weer naar buiten gaat
   function wisselKnop() {
     return '<button class="inricht wissel" id="wissel" aria-label="' + (isBinnen() ? 'Naar buiten' : 'Naar binnen') + '">' + (isBinnen() ? IK.boom : IK.deur) + '</button>';
   }
-  function wissel() { staat.kasteel.kant = isBinnen() ? 'buiten' : 'binnen'; bewaar(); piep(true); }
+  function wissel() { ks().kant = isBinnen() ? 'buiten' : 'binnen'; bewaar(); piep(true); }
   // Inrichten: een ding met de vinger uit de bak naar de plaat slepen en loslaten waar ze wil.
   // Wat op de plaat staat kan ze opnieuw oppakken; buiten de plaat loslaten legt het terug in de bak.
   function inrichtScherm() {
@@ -2222,9 +2819,10 @@
           return '<button class="ding sleep" data-id="' + x[0] + '" aria-label="' + x[2] + '">' + x[1] + '</button>';
         }).join('') + dicht.map(function (x, i) {
           return '<span class="ding dicht' + (isGroot(x[0]) ? ' groot' : '') + '" aria-label="Komt bij level ' + (l + 1 + i) + '"><span class="silhouet">' + x[1] + '</span><small>' + IK.slotIn + ' ' + (l + 1 + i) + '</small></span>';
-        }).join('') + '</div>' + wisselKnop() + '<button class="toets ok inrichtklaar" id="klaar" aria-label="Klaar">' + IK.vink + '</button></div></main>');
+        }).join('') + (W.komtNog && dicht.length < 3 ? '<span class="ding dicht komtnog" aria-label="Meer cadeaus komen nog"><span class="silhouet">' + CADEAU_BEELD + '</span><small>komt nog</small></span>' : '') +
+        '</div>' + wisselKnop() + '<button class="toets ok inrichtklaar" id="klaar" aria-label="Klaar">' + IK.vink + '</button></div></main>');
       $('#klaar').onclick = function () { if (!bezig) thuis(); };
-      $('#wissel').onclick = function () { if (bezig) return; wissel(); neer = null; teken(); spreek(isBinnen() ? 'Dit is de binnenkant van je kasteel.' : 'Dit is de tuin van je kasteel.'); };
+      $('#wissel').onclick = function () { if (bezig) return; wissel(); neer = null; teken(); spreek(isBinnen() ? 'Dit is de binnenkant van je ' + W.huis + '.' : 'Dit is ' + W.tuin + ' van je ' + W.huis + '.'); };
       $$('.sleep').forEach(sleepbaar);
     }
     function sleepbaar(el) {
@@ -2269,7 +2867,7 @@
           bezig = false; neer = null;
           if (e.type === 'pointerup' && vanPlaat && dichtbij(e)) {
             // een tik: wat de figuur draagt gaat af; draagt de figuur niets, of is het een ander ding, dan reageert het
-            if (id === 'prinses' && staat.kasteel.draagt.length) { neer = zetAf(plaatDingen()); piep(true); bewaar(); teken(); return; }
+            if (id === W.held && ks().draagt.length) { neer = zetAf(plaatDingen()); piep(true); bewaar(); teken(); return; }
             if (opgepakt) teken();
             reageer(id);
             return;
@@ -2295,14 +2893,14 @@
       };
     }
     teken();
-    spreek('Sleep iets naar je kasteel.');
+    spreek('Sleep iets naar je ' + W.huis + '.');
   }
 
   function klaar() {
     rondje = null;
     staat.dagen[vandaag()] = (staat.dagen[vandaag()] || 0) + 1;
-    var nieuw = geefNieuw(), nu = levelNu();   // wat er door dit rondje is vrijgekomen
-    staat.kasteel.level = nu;
+    var was = ks().level, nieuw = geefNieuw(), nu = levelNu();   // wat er door dit rondje is vrijgekomen
+    ks().level = nu;
     var grote = nieuw.some(function (x) { return isGroot(x[0]); });   // een grote prijs wordt groter gevierd
     bewaar();
     checkRekenNiveau();
@@ -2311,9 +2909,9 @@
       levelRij() + '<div class="thuisknoppen">' + (nieuw.length ? inrichtKnop() : '') +
       '<button class="start klein" id="thuis" aria-label="Verder">' + IK.vink + '</button></div></main>');
     piep(true);
-    if (!nieuw.length) spreek('Goed gedaan! Je rondje is klaar.');
+    if (!nieuw.length) spreek(nu > was && W.komtNog ? 'Goed gedaan! Je hebt level ' + nu + ' gehaald. Je cadeau voor je ' + W.huis + ' komt nog.' : 'Goed gedaan! Je rondje is klaar.');
     else spreek((grote ? 'Wauw, een grote prijs! ' : 'Goed gedaan! ') + 'Je hebt level ' + nu + ' gehaald. Je krijgt ' +
-      (nieuw.length > 3 ? 'nieuwe dingen' : nieuw.map(function (x) { return x[2]; }).join(' en ')) + ' voor je kasteel.');
+      (nieuw.length > 3 ? 'nieuwe dingen' : nieuw.map(function (x) { return x[2]; }).join(' en ')) + ' voor je ' + W.huis + '.');
     $('#thuis').onclick = thuis;
     if ($('#inricht')) $('#inricht').onclick = inrichtScherm;
   }
@@ -2332,7 +2930,7 @@
   }
   function thuis() {
     // wie al rondjes speelde voor het kasteel er was, krijgt wat bij dat level hoort
-    if (geefNieuw().length || staat.kasteel.level !== levelNu()) { staat.kasteel.level = levelNu(); bewaar(); }
+    if (geefNieuw().length || ks().level !== levelNu()) { ks().level = levelNu(); bewaar(); }
     toon('<main class="thuis metkasteel"><button class="ouders" id="ouders">Ouders</button>' +
       '<div class="thuisplaat" id="plaat">' + kasteelPlaat(false) + '</div>' +
       '<div class="thuiskant"><div class="titelrij"><button class="maatjeknop" id="maatjeknop" aria-label="Kies je maatje"><span>' + maatje()[1] + '</span></button><h1>Leerrondje</h1><span class="held">' + heldTekening() + '</span></div>' +
@@ -2352,7 +2950,8 @@
     // tikken op het maatje wisselt naar het volgende dier dat ze heeft
     $('#maatjeknop').onclick = function () {
       var vrij = vrijeMaatjes();
-      staat.maatje = vrij[(vrij.indexOf(maatje()) + 1) % vrij.length][0];
+      var volgend = vrij[(vrij.indexOf(maatje()) + 1) % vrij.length][0];
+      if (staat.wereld === 'kasteel') staat.maatje = volgend; else ks().maatje = volgend;
       bewaar(); piep(true); thuis();
     };
   }
@@ -2428,10 +3027,21 @@
         '<ul class="wat">' + WAT[staat.graad].map(function (r) { return '<li>' + r + '</li>'; }).join('') + '</ul>' +
         '<p>De sommen staan nu op: <b>' + NU[staat.rekenNiveau - 1] + '</b>.</p>') +
       (tip ? '<p class="tip">' + tip + '</p>' : '') +
-      '<p class="klein">Wisselen kan altijd. Het kasteel en alles wat is vrijgespeeld blijft staan.</p></section>';
+      '<p class="klein">Wisselen kan altijd. ' + W.hetHuis + ' en alles wat is vrijgespeeld blijft staan.</p></section>';
+    // De wereld en de hoofdfiguur: prinsessenkasteel of ridderburcht, meisje of jongen.
+    var burcht = staat.wereld === 'burcht', jongen = staat.held === 'prins';
+    var wereldBlok = '<section><h3>Wereld en hoofdfiguur</h3><div class="graden">' + Object.keys(WERELDEN).map(function (w) {
+      var aan = staat.wereld === w;
+      return '<button class="graad' + (aan ? ' aan' : '') + '" data-w="' + w + '" aria-pressed="' + aan + '">' + WERELDEN[w].naam + '</button>';
+    }).join('') + '</div><div class="graden">' + [['prinses', burcht ? 'Meisje (ridder)' : 'Meisje (prinses)'], ['prins', burcht ? 'Jongen (ridder)' : 'Jongen (prins)']].map(function (h) {
+      var aan = (h[0] === 'prins') === jongen;
+      return '<button class="graad' + (aan ? ' aan' : '') + '" data-held="' + h[0] + '" aria-pressed="' + aan + '">' + h[1] + '</button>';
+    }).join('') + '</div>' +
+      '<p>De levels tellen voor beide werelden. Elke wereld heeft eigen cadeaus en onthoudt zijn eigen inrichting. De opgaven zijn in beide werelden gelijk.</p>' +
+      (burcht ? '<p class="klein">De ridderburcht is nog in opbouw. De eerste twaalf cadeaus zijn er, de rest komt in een volgende versie.</p>' : '') + '</section>';
     toon('<main class="ouder">' +
       '<div class="rij"><h2>Voor ouders</h2><button id="terug" class="hoofd">Klaar</button></div>' +
-      graadBlok +
+      wereldBlok + graadBlok +
 
       '<section><h3>Letters die je kind kent</h3><p>Vink aan wat op school behandeld is. De app gebruikt alleen woorden met deze letters. Nu ' +
       '<b id="aantal">' + bekend + '</b> van de ' + WOORDEN.length + ' woorden en ' + bekendeDieren().length + ' van de ' + DIEREN.length + ' dieren beschikbaar.</p>' +
@@ -2460,7 +3070,6 @@
       '<label class="vink"><input type="checkbox" id="metgetallen"' + (staat.onderdelen.getallen ? ' checked' : '') + '> Getallen lezen (tot 20 op het eerste niveau, tot 50 op het tweede, daarna tot 100)</label>' +
       '<label class="vink"><input type="checkbox" id="metlijn"' + (staat.onderdelen.lijn ? ' checked' : '') + '> Getallenlijn (tot 10 op het eerste niveau, daarna tot 20)</label></section>' : '') +
 
-      '<section><h3>Hoofdfiguur</h3><label>Wie hoort bij dit kind? <select id="held"><option value="prinses"' + (staat.held === 'prins' ? '' : ' selected') + '>Prinses</option><option value="prins"' + (staat.held === 'prins' ? ' selected' : '') + '>Prins</option></select></label></section>' +
 
       '<section><h3>Stem</h3>' + (lijst.length ?
         '<label>Stem <select id="stem">' + lijst.map(function (v) {
@@ -2490,7 +3099,7 @@
     });
     $('#allesaan').onclick = function () { ALLE_KLANKEN.forEach(function (k) { staat.letters[k] = true; }); bewaar(); ouderScherm(); };
     $('#allesuit').onclick = function () { ALLE_KLANKEN.forEach(function (k) { staat.letters[k] = false; }); bewaar(); ouderScherm(); };
-    $$('.graad').forEach(function (knop) {
+    $$('.graad[data-g]').forEach(function (knop) {
       knop.onclick = function () {
         var g = knop.getAttribute('data-g');
         if (g === staat.graad) return;   // nog een keer op dezelfde graad tikken zet de sommen niet terug naar het begin
@@ -2508,7 +3117,16 @@
       $('#metgetallen').onchange = function () { staat.onderdelen.getallen = this.checked; bewaar(); };
       $('#metlijn').onchange = function () { staat.onderdelen.lijn = this.checked; bewaar(); };
     }
-    $('#held').onchange = function () { staat.held = this.value; zetHeld(); bewaar(); };
+    $$('.graad[data-w]').forEach(function (knop) {
+      knop.onclick = function () {
+        staat.wereld = knop.getAttribute('data-w'); zetWereld();
+        geefNieuw(); ks().level = levelNu();   // de andere wereld heeft meteen alles tot het level
+        bewaar(); ouderScherm();
+      };
+    });
+    $$('.graad[data-held]').forEach(function (knop) {
+      knop.onclick = function () { staat.held = knop.getAttribute('data-held'); zetHeld(); bewaar(); ouderScherm(); };
+    });
     if ($('#stem')) {
       $('#stem').onchange = function () { staat.stem = this.value; vasteStem = null; bewaar(); };
       $('#tempo').onchange = function () { staat.tempo = +this.value; bewaar(); };
@@ -2521,8 +3139,9 @@
       var oud = staat;
       staat = standaard();
       // De instellingen blijven staan; de sommen beginnen weer onderaan de gekozen graad (bij zelf instellen op het eerste niveau).
-      ['letters', 'stem', 'tempo', 'zacht', 'held', 'dierNiveau', 'onderdelen', 'graad', 'rekenTop', 'rekenAuto', 'taalGraad', 'puzzelGraad'].forEach(function (k) { staat[k] = oud[k]; });
+      ['letters', 'stem', 'tempo', 'zacht', 'held', 'wereld', 'dierNiveau', 'onderdelen', 'graad', 'rekenTop', 'rekenAuto', 'taalGraad', 'puzzelGraad'].forEach(function (k) { staat[k] = oud[k]; });
       staat.rekenNiveau = GRADEN[staat.graad] ? GRADEN[staat.graad].reken[0] : 1;
+      zetWereld();
       bewaar(); ouderScherm();
     };
   }
@@ -2533,13 +3152,13 @@
   }
   window.addEventListener('resize', plaatsMeedoen);
   window.LEERRONDJE = {
-    reageer: reageer, REACTIE: REACTIE, GELUID: GELUID, plaatsMeedoen: plaatsMeedoen, volgende: volgende,
+    reageer: reageer, get REACTIE() { return REACTIE; }, GELUID: GELUID, plaatsMeedoen: plaatsMeedoen, volgende: volgende,
     GRADEN: GRADEN, zetGraad: zetGraad, kiesGraad: kiesGraad, boek: boek, graadTip: graadTip, kiesSommen: kiesSommen, checkRekenNiveau: checkRekenNiveau, ouderScherm: ouderScherm, laad: laad, standaard: standaard,
     telhulp: telhulp, sommen: sommen, klanken: klanken, bekendeWoorden: bekendeWoorden, buren: buren, rijmdeel: rijmdeel,
-    maakReeks: maakReeks, maakNietBij: maakNietBij, maakRondje: maakRondje, klok: klok, geldstuk: geldstuk, geldLos: geldLos, geldGretig: geldGretig, getalBuren: getalBuren, getallenlijn: getallenlijn, kiesStem: kiesStem, klaar: klaar, maatje: maatje, levelNu: levelNu, SPULLEN: SPULLEN, LEVEL_BIJ: LEVEL_BIJ, PLEKKEN: PLEKKEN,
+    maakReeks: maakReeks, maakNietBij: maakNietBij, maakRondje: maakRondje, klok: klok, geldstuk: geldstuk, geldLos: geldLos, geldGretig: geldGretig, getalBuren: getalBuren, getallenlijn: getallenlijn, kiesStem: kiesStem, klaar: klaar, maatje: maatje, levelNu: levelNu, get SPULLEN() { return SPULLEN; }, WERELDEN: WERELDEN, zetWereld: zetWereld, LEVEL_BIJ: LEVEL_BIJ, PLEKKEN: PLEKKEN,
     staat: function () { return staat; }, rondje: function () { return rondje; }
   };
   migreerKasteel();
-  zetHeld();
+  zetWereld();
   thuis();
 })();
