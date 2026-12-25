@@ -15,7 +15,7 @@
   function standaard() {
     var letters = {};
     ALLE_KLANKEN.forEach(function (k) { letters[k] = true; });
-    return { letters: letters, rekenNiveau: 1, rekenAuto: true, dierNiveau: 2, items: {}, log: [], dagen: {}, stem: '', tempo: 0.7 };
+    return { letters: letters, rekenNiveau: 1, rekenAuto: true, dierNiveau: 2, onderdelen: { klok: true, geld: true }, items: {}, log: [], dagen: {}, stem: '', tempo: 0.7 };
   }
   function laad() {
     try {
@@ -200,6 +200,74 @@
     return schud(getallen).slice(0, aantal).map(function (n) { return { soort: 'hoeveel', n: n, antwoord: n }; });
   }
 
+  // ---------- rekenen: klok met hele uren ----------
+  function klok(uur) {
+    var cijfers = '';
+    for (var n = 1; n <= 12; n++) {
+      var h = n * Math.PI / 6;
+      cijfers += '<text x="' + (100 + 72 * Math.sin(h)).toFixed(1) + '" y="' + (100 - 72 * Math.cos(h) + 8).toFixed(1) + '">' + n + '</text>';
+    }
+    var a = uur * Math.PI / 6;
+    return '<svg viewBox="0 0 200 200" class="klok" role="img" aria-label="Klok">' +
+      '<circle cx="100" cy="100" r="94" fill="#fff" stroke="#2b2440" stroke-width="6"/>' +
+      '<g font-size="23" font-weight="700" text-anchor="middle" fill="#2b2440">' + cijfers + '</g>' +
+      '<line x1="100" y1="100" x2="100" y2="52" stroke="#1d7fd1" stroke-width="5" stroke-linecap="round"/>' +
+      '<line x1="100" y1="100" x2="' + (100 + 44 * Math.sin(a)).toFixed(1) + '" y2="' + (100 - 44 * Math.cos(a)).toFixed(1) + '" stroke="#e63946" stroke-width="9" stroke-linecap="round"/>' +
+      '<circle cx="100" cy="100" r="7" fill="#2b2440"/></svg>';
+  }
+  function kiesKlok(aantal) {
+    var uren = []; for (var u = 1; u <= 12; u++) uren.push(String(u));
+    return kiesUit('k:', uren, aantal).map(function (k) {
+      var uur = +k;
+      if (Math.random() < 0.5) return { soort: 'klok', sleutel: 'k:' + k, uur: uur, antwoord: uur };
+      var anders = schud(uren.filter(function (x) { return x !== k; })).slice(0, 2).map(Number);
+      // de tijd staat er als 4:00, of de stem zegt hem
+      return { soort: 'klokkies', sleutel: 'k:' + k, uur: uur, digitaal: Math.random() < 0.5, opties: schud([uur].concat(anders)) };
+    });
+  }
+
+  // ---------- rekenen: geld tot 20 euro ----------
+  var GELD = [10, 5, 2, 1];
+  function geldMax() { return staat.rekenNiveau <= 1 ? 5 : (staat.rekenNiveau === 2 ? 10 : 20); }
+  function geldstuk(w) {
+    if (w >= 5) {
+      return '<svg viewBox="0 0 110 62" class="biljet b' + w + '"><rect x="2" y="2" width="106" height="58" rx="7" fill="' + (w === 5 ? '#b9cdb4' : '#efaaa6') + '" stroke="' + (w === 5 ? '#6f8f67' : '#b8605b') + '" stroke-width="3"/>' +
+        '<text x="55" y="42" font-size="34" font-weight="700" text-anchor="middle" fill="#2b2440">' + w + '</text>' +
+        '<text x="14" y="20" font-size="14" font-weight="700" fill="#2b2440">&#8364;</text></svg>';
+    }
+    var rand = w === 1 ? '#d9a520' : '#c9ced4', midden = w === 1 ? '#dfe3e7' : '#e2b53a';
+    return '<svg viewBox="0 0 64 64" class="munt m' + w + '"><circle cx="32" cy="32" r="30" fill="' + rand + '" stroke="#8a7a4a" stroke-width="2"/>' +
+      '<circle cx="32" cy="32" r="20" fill="' + midden + '"/>' +
+      '<text x="32" y="43" font-size="30" font-weight="700" text-anchor="middle" fill="#2b2440">' + w + '</text></svg>';
+  }
+  function geldSom(stukken) { return stukken.reduce(function (s, w) { return s + w; }, 0); }
+  function geldGretig(bedrag) {
+    var uit = [], rest = bedrag;
+    GELD.forEach(function (w) { while (rest >= w) { uit.push(w); rest -= w; } });
+    return uit;
+  }
+  function geldLos(bedrag) {
+    // een willekeurige, niet te lange manier om het bedrag neer te leggen
+    for (var poging = 0; poging < 20; poging++) {
+      var uit = [], rest = bedrag;
+      while (rest > 0) {
+        var kan = GELD.filter(function (w) { return w <= rest; });
+        var w = Math.random() < 0.6 ? kan[0] : kies(kan);
+        uit.push(w); rest -= w;
+      }
+      if (uit.length <= 7) return uit.sort(function (a, b) { return b - a; });
+    }
+    return geldGretig(bedrag);
+  }
+  function kiesGeld(aantal) {
+    var bedragen = []; for (var b = 2; b <= geldMax(); b++) bedragen.push(String(b));
+    return kiesUit('g:', bedragen, aantal).map(function (k) {
+      var bedrag = +k;
+      if (Math.random() < 0.5) return { soort: 'geldtel', sleutel: 'g:' + k, bedrag: bedrag, antwoord: bedrag, stukken: geldLos(bedrag) };
+      return { soort: 'geldbetaal', sleutel: 'g:' + k, bedrag: bedrag };
+    });
+  }
+
   // ---------- woorden ----------
   function klanken(woord) {
     var uit = [], i = 0;
@@ -372,7 +440,8 @@
     var gebruikt = {};
     var taal = [].concat(kiesWoorden(2, gebruikt), kiesDieren(2), kiesSpelling(2, gebruikt), kiesRijm(1, gebruikt));
     var tekort = Math.max(0, 7 - taal.length);   // te weinig letters aangevinkt: meer sommen
-    var rekenen = schud([].concat(kiesSommen(4 + tekort), kiesSplits(2), kiesHoeveel(2)));
+    var extra = [].concat(staat.onderdelen.klok ? kiesKlok(1) : [], staat.onderdelen.geld ? kiesGeld(1) : []);
+    var rekenen = schud([].concat(kiesSommen(5 - extra.length + tekort), kiesSplits(2), kiesHoeveel(1), extra));
     taal = schud(taal);
     var puzzels = schud([maakReeks(), maakReeks(), maakNietBij(), maakNietBij()]);
     var r = Math.ceil(rekenen.length / 2), t = Math.ceil(taal.length / 2);
@@ -389,7 +458,8 @@
     if (rondje.nr >= rondje.rij.length) return klaar();
     var stap = rondje.rij[rondje.nr];
     var schermen = {
-      som: toonSom, splits: toonSplits, hoeveel: toonHoeveel, woord: toonWoord, spelling: toonSpelling, rijm: toonRijm,
+      som: toonSom, splits: toonSplits, hoeveel: toonHoeveel, klok: toonKlok, klokkies: toonKlokKies,
+      geldtel: toonGeldTel, geldbetaal: toonGeldBetaal, woord: toonWoord, spelling: toonSpelling, rijm: toonRijm,
       dier: toonDier, dierwoord: toonDier, reeks: toonReeks, nietbij: toonNietBij, memory: toonMemory
     };
     schermen[stap.soort](stap);
@@ -464,7 +534,7 @@
     toon(kop() + '<main class="opgave somscherm"><div class="somlinks">' +
       '<div class="knoppen"><button class="luister" id="luister" aria-label="Luister">&#128266;</button>' +
       (c.hulp && !c.hulpAltijd ? '<button class="luister" id="hulp" aria-label="Hulp bij tellen">&#9995;</button>' : '') + '</div>' +
-      c.opgave + '<div class="telhulp" id="telhulp">' + (c.hulpAltijd ? c.hulp : '') + '</div></div>' +
+      c.opgave + (c.hulp ? '<div class="telhulp" id="telhulp">' + (c.hulpAltijd ? c.hulp : '') + '</div>' : '') + '</div>' +
       '<div class="toetsen">' + toetsen +
       '<button class="toets wis" data-t="wis" aria-label="Wissen">&#9003;</button><button class="toets" data-t="0">0</button><button class="toets ok" data-t="ok" aria-label="Klaar">&#10003;</button></div>' +
       '</main>');
@@ -543,6 +613,82 @@
     });
   }
 
+  // ---------- schermen: klok en geld ----------
+  function toonKlok(stap) {
+    toonGetal(stap, {
+      opgave: '<div class="klokopgave">' + klok(stap.uur) + '<div class="som klein"><span class="vak" id="vak"></span><span>uur</span></div></div>',
+      zin: 'Hoe laat is het?',
+      uitleg: 'Kijk naar de korte rode wijzer. Die wijst het uur aan.',
+      eind: 'Het is ' + stap.uur + ' uur.'
+    });
+  }
+  function toonKlokKies(stap) {
+    toonKeuze(stap, {
+      boven: stap.digitaal ? '<div class="kernwoord">' + stap.uur + ':00</div>' : '',
+      opties: stap.opties.map(function (u) { return { html: klok(u), goed: u === stap.uur }; }),
+      rij: 'keuzes', knop: 'keuze groot', log: 'rekenen',
+      zin: stap.digitaal ? 'Welke klok hoort bij deze tijd?' : 'Welke klok staat op ' + stap.uur + ' uur?',
+      foutZin: 'Kijk naar de korte rode wijzer.',
+      goedZin: 'Het is ' + stap.uur + ' uur.'
+    });
+  }
+  function toonGeldTel(stap) {
+    toonGetal(stap, {
+      opgave: '<div class="geld">' + stap.stukken.map(geldstuk).join('') + '</div>' +
+        '<div class="som klein"><span>&#8364;</span><span class="vak" id="vak"></span></div>',
+      zin: 'Hoeveel euro is dit?',
+      uitleg: 'Tel het geld. Begin bij het grootste getal.',
+      eind: 'Het is ' + stap.bedrag + ' euro.'
+    });
+  }
+  // Betalen: het kind legt zelf munten en biljetten neer tot het bedrag klopt.
+  function toonGeldBetaal(stap) {
+    var soorten = GELD.filter(function (w) { return w <= geldMax(); });
+    toon(kop() + '<main class="opgave">' +
+      '<button class="luister" id="luister" aria-label="Luister">&#128266;</button>' +
+      '<div class="kernwoord">&#8364; ' + stap.bedrag + '</div>' +
+      '<div class="bakje" id="bakje"></div>' +
+      '<div class="geldrij">' + soorten.map(function (w) { return '<button class="geldknop" data-w="' + w + '" aria-label="' + w + ' euro">' + geldstuk(w) + '</button>'; }).join('') +
+      '<button class="toets ok geldklaar" id="klaar" aria-label="Klaar">&#10003;</button></div>' +
+      '</main>');
+    koppelStop();
+    var gelegd = [], begin = Date.now(), pogingen = 0, klaarMet = false;
+    var zin = 'Betaal ' + stap.bedrag + ' euro.';
+    function teken(klasse) {
+      $('#bakje').className = 'bakje' + (klasse ? ' ' + klasse : '');
+      $('#bakje').innerHTML = gelegd.map(function (w, i) { return '<button class="gelegd" data-i="' + i + '" aria-label="' + w + ' euro weghalen">' + geldstuk(w) + '</button>'; }).join('');
+      $$('.gelegd').forEach(function (knop) {
+        knop.onclick = function () { if (klaarMet) return; gelegd.splice(+knop.getAttribute('data-i'), 1); teken(); };
+      });
+    }
+    teken();
+    $('#luister').onclick = function () { spreek(zin); };
+    spreek(zin);
+    $$('.geldknop').forEach(function (knop) {
+      knop.onclick = function () { if (klaarMet || gelegd.length >= 10) return; gelegd.push(+knop.getAttribute('data-w')); teken(); };
+    });
+    $('#klaar').onclick = function () {
+      if (klaarMet || !gelegd.length) return;
+      var som = geldSom(gelegd), goed = som === stap.bedrag;
+      pogingen++;
+      if (pogingen === 1) {
+        if (!stap.herhaling) boek('rekenen', stap.sleutel, goed, Date.now() - begin);
+        if (!goed) nogEens(stap);
+      }
+      piep(goed);
+      if (goed) { klaarMet = true; teken('goed'); verder(1200); }
+      else if (pogingen < 2) {
+        // Eerste fout: zeggen hoeveel er ligt en hoeveel het moet zijn. Het geld blijft liggen om aan te passen.
+        teken('fout');
+        spreek('Je hebt ' + som + ' euro. Het moet ' + stap.bedrag + ' euro zijn. Probeer het nog eens.');
+      } else {
+        klaarMet = true; gelegd = geldGretig(stap.bedrag); teken('toon');
+        spreek('Zo betaal je ' + stap.bedrag + ' euro.');
+        verder(3500);
+      }
+    };
+  }
+
   // ---------- scherm: een van de antwoorden aantikken ----------
   // c: boven (html), opties [{html, goed}], rij (klasse van de rij), knop (klasse van de knoppen), zin, luister,
   //    foutZin, goedZin, log, groot (grote luisterknop), bijGoed (functie met het goede antwoord)
@@ -556,7 +702,7 @@
     var begin = Date.now(), pogingen = 0, klaarMet = false;
     $('#luister').onclick = function () { spreek(c.luister || c.zin); };
     spreek(c.zin);
-    var knoppen = $$('.' + c.knop);
+    var knoppen = $$('.' + c.knop.split(' ')[0]);
     knoppen.forEach(function (knop) {
       knop.onclick = function () {
         if (klaarMet || knop.disabled) return;
@@ -771,6 +917,8 @@
     var d = sleutel.split(':'), rest = sleutel.slice(d[0].length + 1);
     if (d[0] === 'r') return rest.replace('-', ' \u2212 ').replace('+', ' + ');
     if (d[0] === 's') return d[1] + ' = ' + d[2] + ' + ?';
+    if (d[0] === 'k') return rest + ' uur (klok)';
+    if (d[0] === 'g') return rest + ' euro (geld)';
     if (d[0] === 'sp') return rest + ' (spelling)';
     if (d[0] === 'd') return rest + ' (dier)';
     if (d[0] === 'rj') return rest + ' (rijmen)';
@@ -810,7 +958,9 @@
 
       '<section><h3>Rekenen</h3><label>Niveau <select id="niveau">' +
       keuzes(['Tot 5', 'Tot 10', 'Tot 20, niet over het tiental', 'Tot 20, over het tiental'], staat.rekenNiveau) + '</select></label>' +
-      '<label class="vink"><input type="checkbox" id="auto"' + (staat.rekenAuto ? ' checked' : '') + '> Vanzelf een niveau omhoog bij 17 van de laatste 20 goed</label></section>' +
+      '<label class="vink"><input type="checkbox" id="auto"' + (staat.rekenAuto ? ' checked' : '') + '> Vanzelf een niveau omhoog bij 17 van de laatste 20 goed</label>' +
+      '<label class="vink"><input type="checkbox" id="metklok"' + (staat.onderdelen.klok ? ' checked' : '') + '> Klok met hele uren</label>' +
+      '<label class="vink"><input type="checkbox" id="metgeld"' + (staat.onderdelen.geld ? ' checked' : '') + '> Geld (munten van 1 en 2 euro, biljetten van 5 en 10 euro)</label></section>' +
 
       '<section><h3>Stem</h3>' + (lijst.length ?
         '<label>Stem <select id="stem">' + lijst.map(function (v) {
@@ -841,6 +991,8 @@
     $('#dieren').onchange = function () { staat.dierNiveau = +this.value; bewaar(); ouderScherm(); };
     $('#niveau').onchange = function () { staat.rekenNiveau = +this.value; bewaar(); };
     $('#auto').onchange = function () { staat.rekenAuto = this.checked; bewaar(); };
+    $('#metklok').onchange = function () { staat.onderdelen.klok = this.checked; bewaar(); };
+    $('#metgeld').onchange = function () { staat.onderdelen.geld = this.checked; bewaar(); };
     if ($('#stem')) {
       $('#stem').onchange = function () { staat.stem = this.value; bewaar(); };
       $('#tempo').onchange = function () { staat.tempo = +this.value; bewaar(); };
@@ -851,7 +1003,7 @@
       if (!zeker) { zeker = true; this.textContent = 'Zeker weten? Tik nog een keer'; return; }
       var oud = staat;
       staat = standaard();
-      ['letters', 'stem', 'tempo', 'dierNiveau'].forEach(function (k) { staat[k] = oud[k]; });
+      ['letters', 'stem', 'tempo', 'dierNiveau', 'onderdelen'].forEach(function (k) { staat[k] = oud[k]; });
       bewaar(); ouderScherm();
     };
   }
@@ -862,7 +1014,7 @@
   }
   window.LEERRONDJE = {
     telhulp: telhulp, sommen: sommen, klanken: klanken, bekendeWoorden: bekendeWoorden, buren: buren, rijmdeel: rijmdeel,
-    maakReeks: maakReeks, maakNietBij: maakNietBij, maakRondje: maakRondje, rondje: function () { return rondje; }
+    maakReeks: maakReeks, maakNietBij: maakNietBij, maakRondje: maakRondje, klok: klok, geldstuk: geldstuk, geldLos: geldLos, geldGretig: geldGretig, rondje: function () { return rondje; }
   };
   thuis();
 })();
