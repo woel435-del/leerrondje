@@ -314,7 +314,7 @@
   }
 
   function toonSom(stap) {
-    var zin = stap.a + (stap.plus ? ' erbij ' : ' eraf ') + stap.b;
+    var zin = stap.a + (stap.plus ? ' plus ' : ' min ') + stap.b;
     var teken = stap.plus ? '+' : '&minus;';
     var toetsen = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return '<button class="toets" data-t="' + n + '">' + n + '</button>'; }).join('');
     toon(kop() + '<main class="opgave">' +
@@ -547,7 +547,7 @@
     $('#auto').onchange = function () { staat.rekenAuto = this.checked; bewaar(); };
     if ($('#stem')) {
       $('#stem').onchange = function () { staat.stem = this.value; bewaar(); };
-      $('#test').onclick = function () { staat.stem = $('#stem').value; bewaar(); spreek('Tik op: maan. 3 erbij 4.'); };
+      $('#test').onclick = function () { staat.stem = $('#stem').value; bewaar(); spreek('Tik op: maan. 3 plus 4. 5 min 2.'); };
     }
     var zeker = false;
     $('#wis').onclick = function () {
