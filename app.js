@@ -423,7 +423,7 @@
 
   // ---------- dieren ----------
   function bekendeDieren() {
-    return DIEREN.filter(function (d) { return d[2] <= staat.dierNiveau && kentLetters(klanken(d[0])); });
+    return DIEREN.filter(function (d) { return d[1] <= staat.dierNiveau && kentLetters(klanken(d[0])); });
   }
   function magSamen(a, b) {
     return !DIEREN_NIET_SAMEN.some(function (p) { return p.indexOf(a) >= 0 && p.indexOf(b) >= 0 && a !== b; });
@@ -431,7 +431,7 @@
   function kiesDieren(aantal) {
     var bekend = bekendeDieren();
     if (bekend.length < 4) return [];
-    var plaatje = {}; bekend.forEach(function (d) { plaatje[d[0]] = d[1]; });
+    var plaatje = DIER_PLAATJES;   // eigen tekeningen uit dieren.js
     return kiesUit('d:', bekend.map(function (d) { return d[0]; }), aantal).map(function (doel, nr) {
       var anderen = [];
       schud(bekend.map(function (d) { return d[0]; })).forEach(function (n) {

@@ -497,3 +497,7 @@ td { padding: .35rem .6rem .35rem 0; border-top: 1px solid var(--rand); vertical
 .doel .ik { width: 1.1em; height: 1.1em; }
 .toets .ik, .lettertegel .ik { width: 1.3em; height: 1.3em; }
 .start .ik { width: 1.2em; height: 1.2em; }
+
+/* ---------- versie 18: eigen dierplaatjes ---------- */
+.dierfig { display: block; width: 1.15em; height: 1.15em; margin: 0 auto; }
+.dier .dierfig { width: 1.3em; height: 1.3em; }
