@@ -426,3 +426,41 @@ td { padding: .35rem .6rem .35rem 0; border-top: 1px solid var(--rand); vertical
     .metkasteel, .inrichten { --b: min(100vw - 1rem, (100dvh - 7.4rem) * 1.5); }
   }
 }
+
+/* ---- versie 14: bewegende eigen figuren, prinses of prins als gezicht, grote en kleine prijzen ---- */
+.oog { animation: knipper 4.2s infinite; }
+@keyframes knipper { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.08); } }
+.wuif { animation: wuif 1s ease-in-out infinite alternate; }
+@keyframes wuif { from { transform: rotate(-8deg); } to { transform: rotate(15deg); } }
+.knik { animation: knik 2.8s ease-in-out infinite alternate; }
+@keyframes knik { from { transform: rotate(-2.6deg); } to { transform: rotate(2.6deg); } }
+.staart { animation: staart 1.5s ease-in-out infinite alternate; }
+@keyframes staart { from { transform: rotate(-7deg); } to { transform: rotate(9deg); } }
+.twinkel { transform-box: fill-box; transform-origin: 50% 50%; animation: twinkel 1.1s ease-in-out infinite alternate; }
+@keyframes twinkel { from { transform: scale(.65) rotate(-12deg); opacity: .55; } to { transform: scale(1.15) rotate(12deg); opacity: 1; } }
+.scene .been.voor.a { animation: krab 3.6s ease-in-out infinite; }
+@keyframes krab { 0%, 70%, 100% { transform: rotate(0); } 78%, 92% { transform: rotate(-16deg); } 85% { transform: rotate(-4deg); } }
+.maatjein .been.a, .feestmaatje .been.a { animation: draf .42s ease-in-out infinite alternate; }
+.maatjein .been.b, .feestmaatje .been.b { animation: draf .42s ease-in-out infinite alternate-reverse; }
+@keyframes draf { from { transform: rotate(-13deg); } to { transform: rotate(13deg); } }
+.silhouet .oog, .silhouet .wuif, .silhouet .knik, .silhouet .staart, .silhouet .twinkel { animation: none; }
+.held { font-size: 3.4rem; line-height: 1; flex: none; filter: drop-shadow(0 .05em .03em rgba(43, 36, 64, .25)); }
+.feestheld { font-size: 5.2rem; line-height: 1; filter: drop-shadow(0 .05em .03em rgba(43, 36, 64, .25)); }
+.grootster { display: flex; align-items: flex-end; justify-content: center; gap: .6rem; }
+.volgend.groot, .ding.dicht.groot { border: 3px solid #e0a100; background: #fff6d6; box-shadow: 0 0 0 4px #ffe9a6; }
+.volgend.groot { animation: wenkgroot 1.2s ease-in-out infinite alternate; }
+@keyframes wenkgroot { to { transform: scale(1.09); } }
+.volgend.groot .silhouet { opacity: .4; }
+.cadeau.groot { font-size: clamp(5rem, 17vw, 7.6rem); filter: drop-shadow(0 0 .22em #ffd166) drop-shadow(0 0 .5em #ffe9a6); }
+@media (orientation: landscape) and (min-width: 700px) {
+  .held { font-size: 3rem; }
+  .titelrij { gap: .5rem; }
+}
+@media (orientation: landscape) and (max-height: 660px) { .metkasteel .held { display: none; } }
+@media (orientation: landscape) and (max-height: 660px) {
+  .metkasteel .thuiskant { gap: .4rem; }
+  .metkasteel .thuisknoppen { gap: .5rem; }
+  .metkasteel .start { width: 4.4rem; height: 4.4rem; font-size: 2.1rem; }
+  .metkasteel .week .ster { width: 1.3rem; }
+  .metkasteel .maatjeknop { width: 3.8rem; height: 3.8rem; font-size: 2rem; }
+}
