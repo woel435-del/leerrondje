@@ -962,8 +962,8 @@
   // Elk afgerond rondje telt mee. Bij een nieuw level komt er iets bij om het kasteel en de tuin mee in te richten.
   // Fouten kosten niets: alleen het afmaken van een rondje telt.
   var SPULLEN = [   // id, plaatje, naam voor de stem; de plek in de lijst is het level waarop het vrijkomt
-    ['kat', '&#128049;', 'een kat'], ['tulp', '&#127799;', 'een tulp'], ['prinses', '&#128120;', 'een prinses'],
-    ['regenboog', '&#127752;', 'een regenboog'], ['eenhoorn', '&#129412;', 'een eenhoorn'], ['roos', '&#127801;', 'een roos'],
+    ['kat', '&#128049;', 'een kat'], ['eenhoorn', '&#129412;', 'een eenhoorn'], ['tulp', '&#127799;', 'een tulp'], ['prinses', '&#128120;', 'een prinses'],
+    ['regenboog', '&#127752;', 'een regenboog'], ['roos', '&#127801;', 'een roos'],
     ['kroon', '&#128081;', 'een kroon'], ['poes', '&#128008;', 'een poes'], ['vlinder', '&#129419;', 'een vlinder'],
     ['fee', '&#129498;', 'een fee'], ['zonnebloem', '&#127803;', 'een zonnebloem'], ['strik', '&#127872;', 'een strik'],
     ['konijn', '&#128048;', 'een konijn'], ['ster', '&#127775;', 'een ster'], ['zwartekat', '&#128008;&#8205;&#11035;', 'een zwarte kat'],
