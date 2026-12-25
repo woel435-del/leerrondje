@@ -58,6 +58,7 @@
   function piep(goed) {
     try {
       audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state !== 'running' && audio.resume) audio.resume();   // Safari zet het geluid in de wacht
       var tonen = goed ? [660, 880] : [220];
       tonen.forEach(function (f, i) {
         var o = audio.createOscillator(), g = audio.createGain();
@@ -77,15 +78,23 @@
   function spreek(tekst) {
     if (!window.speechSynthesis) return;
     try {
-      speechSynthesis.cancel();
+      clearTimeout(spreekTimer);
       var u = new SpeechSynthesisUtterance(tekst);
       u.lang = 'nl-NL'; u.rate = 0.85;
       var lijst = stemmen();
       var stem = lijst.filter(function (v) { return v.name === staat.stem; })[0] || lijst[0];
       if (stem) { u.voice = stem; u.lang = stem.lang; }
-      speechSynthesis.speak(u);
+      laatsteZin = u;   // vasthouden, anders ruimt Safari de zin op voor hij is uitgesproken
+      if (speechSynthesis.speaking || speechSynthesis.pending) {
+        // Safari slikt een zin in die direct na afbreken start: eerst afbreken, dan kort wachten.
+        speechSynthesis.cancel();
+        spreekTimer = setTimeout(function () { speechSynthesis.speak(u); }, 120);
+      } else {
+        speechSynthesis.speak(u);
+      }
     } catch (e) { /* spraak niet beschikbaar */ }
   }
+  var spreekTimer = null, laatsteZin = null;
   if (window.speechSynthesis) speechSynthesis.onvoiceschanged = function () { };
 
   // ---------- herhaling op het juiste moment ----------
@@ -301,7 +310,7 @@
       '<div class="balk"><div class="vulling" style="width:' + pct + '%"></div></div></header>';
   }
   function koppelStop() {
-    $('#stop').onclick = function () { rondje = null; if (window.speechSynthesis) speechSynthesis.cancel(); thuis(); };
+    $('#stop').onclick = function () { rondje = null; clearTimeout(spreekTimer); if (window.speechSynthesis) speechSynthesis.cancel(); thuis(); };
   }
 
   function toonSom(stap) {
