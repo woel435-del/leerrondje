@@ -464,3 +464,26 @@ td { padding: .35rem .6rem .35rem 0; border-top: 1px solid var(--rand); vertical
   .metkasteel .week .ster { width: 1.3rem; }
   .metkasteel .maatjeknop { width: 3.8rem; height: 3.8rem; font-size: 2rem; }
 }
+
+/* ---- versie 15: grote prijzen zelf getekend, prinses of prins op de troon en in bed ---- */
+.scene .plek.b-rust:not(.neer) { animation: none; }
+.vleugel { animation: vleugel .5s ease-in-out infinite alternate; }
+@keyframes vleugel { from { transform: scaleX(1); } to { transform: scaleX(.62); } }
+.paard.op { animation: paard 1.6s ease-in-out infinite alternate; }
+.paard.neer { animation: paard 1.6s ease-in-out infinite alternate-reverse; }
+@keyframes paard { from { transform: translateY(-5px); } to { transform: translateY(4px); } }
+.zz text { animation: zz 2.4s ease-in-out infinite; }
+.zz text:nth-child(2) { animation-delay: .5s; }
+.zz text:nth-child(3) { animation-delay: 1s; }
+@keyframes zz { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
+.silhouet .vleugel, .silhouet .paard { animation: none; }
+/* eigen tekeningen precies midden op hun plek, ook als ze breder zijn dan het vakje */
+.plek > .fig2 { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+@media (max-height: 660px) {
+  .grootster .ster { width: 8rem; }
+  .feestheld { font-size: 4rem; }
+  .klaar .feestmaatje { font-size: 3.8rem; }
+  .klaar.metcadeau .grootster .ster { width: 4rem; }
+  .klaar.metcadeau .feestheld { font-size: 3.2rem; }
+  .cadeau.groot { font-size: 5rem; }
+}

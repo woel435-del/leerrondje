@@ -15,7 +15,7 @@
   function standaard() {
     var letters = {};
     ALLE_KLANKEN.forEach(function (k) { letters[k] = true; });
-    return { letters: letters, rekenNiveau: 1, rekenAuto: true, dierNiveau: 2, onderdelen: { klok: true, geld: true, getallen: true, lijn: true }, kasteel: { dingen: { kat: [50, 88] }, binnen: {}, vrij: ['kat'], kant: 'buiten', level: 1 }, zacht: true, maatje: '', held: 'prinses', items: {}, log: [], dagen: {}, stem: '', tempo: 0.7 };
+    return { letters: letters, rekenNiveau: 1, rekenAuto: true, dierNiveau: 2, onderdelen: { klok: true, geld: true, getallen: true, lijn: true }, kasteel: { dingen: { kat: [50, 88] }, binnen: {}, vrij: ['kat'], kant: 'buiten', heldIn: '', draagt: [], level: 1 }, zacht: true, maatje: '', held: 'prinses', items: {}, log: [], dagen: {}, stem: '', tempo: 0.7 };
   }
   function laad() {
     try {
@@ -1033,67 +1033,212 @@
   // Fouten kosten niets: alleen het afmaken van een rondje telt.
   // Eigen tekeningen, van top tot teen, met losse delen die bewegen (knipperen, zwaaien, kwispelen).
   // De prinses of de prins is het gezicht van de app: 'staat.held' bepaalt wie van de twee.
+  // ---- losse dingen die de prinses of prins ook kan dragen ----
+  function draagt(id) { var k = typeof staat === 'object' && staat && staat.kasteel; return !!(k && k.draagt && k.draagt.indexOf(id) >= 0); }
+  var KROON = '<path d="M37 14 L38.5 0 L45 8 L50 -3 L55 8 L61.5 0 L63 14 Z" fill="#ffd166" stroke="#e0a100" stroke-width="1" stroke-linejoin="round"/>' +
+    '<rect x="36.5" y="11.5" width="27" height="4" rx="1.5" fill="#ffbf3c" stroke="#e0a100" stroke-width=".7"/>' +
+    '<circle cx="38.5" cy="0" r="1.7" fill="#fff" stroke="#e0a100" stroke-width=".5"/><circle cx="50" cy="-3" r="1.9" fill="#fff" stroke="#e0a100" stroke-width=".5"/><circle cx="61.5" cy="0" r="1.7" fill="#fff" stroke="#e0a100" stroke-width=".5"/>' +
+    '<circle cx="50" cy="13.5" r="1.6" fill="#ff6fa8"/><circle cx="43" cy="13.5" r="1.1" fill="#8e5bd0"/><circle cx="57" cy="13.5" r="1.1" fill="#4aa3df"/>';
+  // zonder de gewonnen kroon: de prinses een diadeem, de prins een smalle gouden band
+  function diadeem(meisje) {
+    return meisje ? '<path d="M38.5 14 Q50 8.5 61.5 14" stroke="#ffd166" stroke-width="2.4" stroke-linecap="round" fill="none"/><path d="M50 3.5 l3.2 5.2 -3.2 2.6 -3.2 -2.6 Z" fill="#ff6fa8" stroke="#e0a100" stroke-width=".7" stroke-linejoin="round"/><circle cx="43" cy="11.3" r="1.1" fill="#fff"/><circle cx="57" cy="11.3" r="1.1" fill="#fff"/>'
+      : '<path d="M38.5 14.5 Q50 10 61.5 14.5" stroke="#ffd166" stroke-width="2.6" stroke-linecap="round" fill="none"/><circle cx="50" cy="11.6" r="1.6" fill="#4aa3df"/>';
+  }
+  var HAARSTRIK = '<path d="M65 19 l-8.5 -5.5 1 10 Z M65 19 l8.5 -5.5 -1 10 Z" fill="#ff4f8b" stroke="#e0306f" stroke-width=".7" stroke-linejoin="round"/><circle cx="65" cy="19" r="2.6" fill="#e0306f"/>';
+  var VLINDERDAS = '<path d="M50 57 l-7.5 -4.5 v9 Z M50 57 l7.5 -4.5 v9 Z" fill="#ff4f8b" stroke="#e0306f" stroke-width=".6" stroke-linejoin="round"/><circle cx="50" cy="57" r="2.1" fill="#e0306f"/>';
+  var BALLON_AAN = '<path d="M82.4 41 Q86.5 28 88 12" stroke="#8a6a8a" stroke-width=".9" fill="none"/><ellipse cx="89" cy="-2" rx="10.5" ry="13" fill="#ff6fa8"/><path d="M87 11 l2 2.8 2 -2.8 Z" fill="#e0489a"/><ellipse cx="85" cy="-7" rx="2.6" ry="4.2" fill="#fff" opacity=".55" transform="rotate(20 85 -7)"/>';
+  function staf() {
+    return draagt('toverstaf') ? '<path d="M23.5 89 L13.5 69" stroke="#b98a5a" stroke-width="1.7" stroke-linecap="round"/><path class="twinkel" d="M12.5 59 l2 5 5.3 .6 -4 3.6 1.2 5.2 -4.5 -2.7 -4.5 2.7 1.2 -5.2 -4 -3.6 5.3 -.6 Z" fill="#ffd166" stroke="#e0a100" stroke-width=".6"/>' : '';
+  }
+  function heldHoofd(wie) { var h = HAAR[wie]; return { haar: h.haar, glans: h.glans, meisje: h.meisje, kroon: draagt('kroon') ? 'groot' : 'diadeem', strik: draagt('strik') }; }
+  function kroonTekening() { return '<svg class="fig2" style="width:.95em;height:.72em" viewBox="33 -7 34 26" aria-hidden="true">' + KROON + '</svg>'; }
+  function toverstafTekening() {
+    return '<svg class="fig2" style="width:.72em;height:1em" viewBox="0 0 58 80" aria-hidden="true"><path d="M12 74 L34 32" stroke="#b98a5a" stroke-width="4.5" stroke-linecap="round"/><path d="M15 68 l5 2.5 M20 58 l5 2.5" stroke="#ff8fc0" stroke-width="2.2" stroke-linecap="round"/>' +
+      '<path class="twinkel" d="M38 4 l5 12.5 13.5 1.5 -10 9 3 13 -11.5 -6.8 -11.5 6.8 3 -13 -10 -9 13.5 -1.5 Z" fill="#ffd166" stroke="#e0a100" stroke-width="1.2" stroke-linejoin="round"/><circle cx="12" cy="30" r="1.8" fill="#fff"/><circle cx="52" cy="52" r="1.8" fill="#fff"/></svg>';
+  }
+  function strikTekening() {
+    return '<svg class="fig2" style="width:.95em;height:.66em" viewBox="0 0 80 56" aria-hidden="true"><path d="M36 30 L24 54 l8 -3 4 5 8 -22 Z M44 30 L56 54 l-8 -3 -4 5 -8 -22 Z" fill="#e0306f"/>' +
+      '<path d="M40 24 L10 5 Q0 24 10 43 Z M40 24 L70 5 Q80 24 70 43 Z" fill="#ff4f8b" stroke="#e0306f" stroke-width="1.3" stroke-linejoin="round"/><path d="M18 16 Q14 24 18 32 M62 16 Q66 24 62 32" stroke="#ffb3cf" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="40" cy="24" rx="7" ry="8" fill="#e0306f"/></svg>';
+  }
+  function ballonTekening() {
+    return '<svg class="fig2" style="width:.64em;height:1.12em" viewBox="0 0 56 98" aria-hidden="true"><path d="M28 62 Q34 74 26 84 Q22 90 28 97" stroke="#8a6a8a" stroke-width="1.3" fill="none" stroke-linecap="round"/>' +
+      '<ellipse cx="28" cy="30" rx="24" ry="29" fill="#ff6fa8"/><path d="M24 59 l4 5.5 4 -5.5 Z" fill="#e0489a"/><ellipse cx="18" cy="19" rx="5.5" ry="9" fill="#fff" opacity=".55" transform="rotate(22 18 19)"/></svg>';
+  }
   var HUID = '#ffd9c2';
-  function hoofd(haar, glans, meisje) {
-    var ogen = [43, 57].map(function (x) {
+  // o: haar, glans, meisje, slaap (ogen dicht, geen kroon), kroon (false = geen kroon)
+  function hoofd(o) {
+    var haar = o.haar, glans = o.glans, meisje = o.meisje;
+    var ogen = o.slaap ? '<path d="M40 34 q3 2.6 6 0 M54 34 q3 2.6 6 0" stroke="#2b2440" stroke-width="1.2" stroke-linecap="round" fill="none"/>' : [43, 57].map(function (x) {
       return '<g class="oog" style="transform-origin:' + x + 'px 33.5px"><ellipse cx="' + x + '" cy="33.5" rx="3.1" ry="3.7" fill="#fff"/><circle cx="' + (x + 0.3) + '" cy="33.9" r="2.5" fill="' + (meisje ? '#5a3d8a' : '#3d5a8a') + '"/><circle cx="' + (x + 0.3) + '" cy="33.9" r="1.3" fill="#1d1430"/><circle cx="' + (x + 1.2) + '" cy="32.7" r=".85" fill="#fff"/></g>';
     }).join('');
-    var wimpers = meisje ? '<path d="M39.8 31.4 l-2 -1.3 M40.9 30.1 l-1.3 -1.8 M60.2 31.4 l2 -1.3 M59.1 30.1 l1.3 -1.8" stroke="#2b2440" stroke-width=".9" stroke-linecap="round"/>' : '';
+    var wimpers = meisje && !o.slaap ? '<path d="M39.8 31.4 l-2 -1.3 M40.9 30.1 l-1.3 -1.8 M60.2 31.4 l2 -1.3 M59.1 30.1 l1.3 -1.8" stroke="#2b2440" stroke-width=".9" stroke-linecap="round"/>' : '';
     var pony = meisje
       ? '<path d="M31 37 Q28 9 50 9 Q72 9 69 37 Q67 25 57 20 Q47 27 34 26 Q32 31 31 37 Z" fill="' + haar + '"/><path d="M36 22 Q46 22 55 16 M60 15 Q65 19 66.5 26" stroke="' + glans + '" stroke-width="1.3" fill="none" stroke-linecap="round"/>'
       : '<path d="M31 35 Q28 9 50 9 Q72 9 69 35 Q67 24 60 19 Q52 25 44 20 Q37 25 33 24 Q32 29 31 35 Z" fill="' + haar + '"/><path d="M38 17 Q44 14 50 15 M55 14 Q61 15 64 20" stroke="' + glans + '" stroke-width="1.3" fill="none" stroke-linecap="round"/>';
+    var kroon = o.slaap || o.kroon === false ? '' : (o.kroon === 'groot' ? KROON : diadeem(meisje)) + '<path class="twinkel" d="M68 -1 l1 2.6 2.6 1 -2.6 1 -1 2.6 -1 -2.6 -2.6 -1 2.6 -1 Z" fill="#fff"/>';
+    if (o.strik && meisje && !o.slaap) kroon += HAARSTRIK;
     return '<circle cx="32.3" cy="34" r="3.2" fill="#f7c3a6"/><circle cx="67.7" cy="34" r="3.2" fill="#f7c3a6"/>' +
       '<circle cx="50" cy="31" r="18" fill="' + HUID + '"/>' + pony + ogen + wimpers +
       '<path d="M40 28 Q43 26.4 46 27.8 M54 27.8 Q57 26.4 60 28" stroke="#8a5a2b" stroke-width="1" stroke-linecap="round" fill="none" opacity=".75"/>' +
       '<path d="M49.1 38 q.9 1 1.8 0" stroke="#e39c7c" stroke-width=".9" stroke-linecap="round" fill="none"/>' +
       '<circle cx="38.6" cy="39.6" r="3.3" fill="#ff9fb8" opacity=".6"/><circle cx="61.4" cy="39.6" r="3.3" fill="#ff9fb8" opacity=".6"/>' +
-      '<path d="M44.5 41 Q50 47.5 55.5 41 Q50 43.6 44.5 41 Z" fill="#c0396b"/>' +
-      // kroon met parels en steentjes
-      '<path d="M37 14 L38.5 0 L45 8 L50 -3 L55 8 L61.5 0 L63 14 Z" fill="#ffd166" stroke="#e0a100" stroke-width="1" stroke-linejoin="round"/>' +
-      '<rect x="36.5" y="11.5" width="27" height="4" rx="1.5" fill="#ffbf3c" stroke="#e0a100" stroke-width=".7"/>' +
-      '<circle cx="38.5" cy="0" r="1.7" fill="#fff" stroke="#e0a100" stroke-width=".5"/><circle cx="50" cy="-3" r="1.9" fill="#fff" stroke="#e0a100" stroke-width=".5"/><circle cx="61.5" cy="0" r="1.7" fill="#fff" stroke="#e0a100" stroke-width=".5"/>' +
-      '<circle cx="50" cy="13.5" r="1.6" fill="' + (meisje ? '#ff6fa8' : '#e0489a') + '"/><circle cx="43" cy="13.5" r="1.1" fill="#8e5bd0"/><circle cx="57" cy="13.5" r="1.1" fill="#4aa3df"/>' +
-      '<path class="twinkel" d="M68 -1 l1 2.6 2.6 1 -2.6 1 -1 2.6 -1 -2.6 -2.6 -1 2.6 -1 Z" fill="#fff"/>';
+      (o.slaap ? '<path d="M46.5 42 Q50 44.5 53.5 42" stroke="#c0396b" stroke-width="1.3" stroke-linecap="round" fill="none"/>' : '<path d="M44.5 41 Q50 47.5 55.5 41 Q50 43.6 44.5 41 Z" fill="#c0396b"/>') + kroon;
   }
   function wuifArm(mouw) {
-    return '<g class="wuif" style="transform-origin:65px 60px"><path d="M65 60 Q77 56 82 43" stroke="' + (mouw || HUID) + '" stroke-width="' + (mouw ? 6.5 : 5.5) + '" stroke-linecap="round" fill="none"/><circle cx="82.4" cy="41.6" r="4" fill="' + HUID + '"/></g>';
+    return '<g class="wuif" style="transform-origin:65px 60px"><path d="M65 60 Q77 56 82 43" stroke="' + (mouw || HUID) + '" stroke-width="' + (mouw ? 6.5 : 5.5) + '" stroke-linecap="round" fill="none"/>' + (draagt('ballon') ? BALLON_AAN : '') + '<circle cx="82.4" cy="41.6" r="4" fill="' + HUID + '"/></g>';
   }
-  function prinsesTekening() {
+  var HAAR = { prinses: { haar: '#f2b53a', glans: '#ffd772', meisje: true }, prins: { haar: '#7a4a26', glans: '#a8703f', meisje: false } };
+  // zit: de figuur zit (op de troon): kortere benen en een rok die uitwaaiert
+  function prinsesTekening(zit) {
     var zoom = '', u, x;
     for (u = 0.04; u < 1; u += 0.115) { x = 17 + 66 * u; zoom += '<circle cx="' + x.toFixed(1) + '" cy="' + (112.5 + 24 * u * (1 - u)).toFixed(1) + '" r="4.5"/>'; }
-    return '<svg class="fig2" style="width:.96em;height:1.32em" viewBox="0 -7 100 138" aria-hidden="true">' +
-      '<path d="M30 28 Q17 62 27 94 Q34 99 40 93 Q46 99 50 93 Q54 99 60 93 Q66 99 73 94 Q83 62 70 28 Z" fill="#f2b53a"/>' +
-      '<path d="M26.5 58 Q24.5 78 29.5 91 M73.5 58 Q75.5 78 70.5 91 M31 50 Q29 70 34 90 M69 50 Q71 70 66 90" stroke="#ffd772" stroke-width="1.3" stroke-linecap="round" fill="none"/>' +
-      '<rect x="42" y="106" width="6" height="17" rx="3" fill="' + HUID + '"/><rect x="52" y="106" width="6" height="17" rx="3" fill="' + HUID + '"/>' +
-      '<ellipse cx="42.5" cy="125" rx="7.6" ry="4.1" fill="#e0489a"/><ellipse cx="57.5" cy="125" rx="7.6" ry="4.1" fill="#e0489a"/><circle cx="39.5" cy="123.4" r="1.5" fill="#ffd166"/><circle cx="60.5" cy="123.4" r="1.5" fill="#ffd166"/>' +
-      '<g fill="#ffe3f0">' + zoom + '</g>' +
+    var benen = '<rect x="42" y="106" width="6" height="17" rx="3" fill="' + HUID + '"/><rect x="52" y="106" width="6" height="17" rx="3" fill="' + HUID + '"/>' +
+      '<ellipse cx="42.5" cy="125" rx="7.6" ry="4.1" fill="#e0489a"/><ellipse cx="57.5" cy="125" rx="7.6" ry="4.1" fill="#e0489a"/><circle cx="39.5" cy="123.4" r="1.5" fill="#ffd166"/><circle cx="60.5" cy="123.4" r="1.5" fill="#ffd166"/>';
+    var rok = '<g fill="#ffe3f0">' + zoom + '</g>' +
       '<path d="M37 68 Q14 98 17 112 Q50 124 83 112 Q86 98 63 68 Z" fill="#ff8fc0"/>' +
       '<path d="M37 68 Q14 98 17 112 Q26 115 33 116.5 Q34 92 46 70 Z" fill="#ff6fa8"/><path d="M63 68 Q86 98 83 112 Q74 115 67 116.5 Q66 92 54 70 Z" fill="#ff6fa8"/>' +
       '<path d="M17 112 Q50 124 83 112" stroke="#fff" stroke-width="1.4" fill="none" opacity=".9"/>' +
-      '<g fill="#fff"><circle cx="44" cy="92" r="1"/><circle cx="56" cy="99" r="1.1"/><circle cx="48" cy="108" r="1"/><circle cx="27" cy="103" r="1"/><circle cx="73" cy="101" r="1"/><circle cx="52" cy="84" r=".9"/></g>' +
-      '<path d="M35 61 Q25 72 23 86" stroke="' + HUID + '" stroke-width="5.5" stroke-linecap="round" fill="none"/><path d="M23.5 89 L13.5 69" stroke="#b98a5a" stroke-width="1.7" stroke-linecap="round"/>' +
-      '<path class="twinkel" d="M12.5 59 l2 5 5.3 .6 -4 3.6 1.2 5.2 -4.5 -2.7 -4.5 2.7 1.2 -5.2 -4 -3.6 5.3 -.6 Z" fill="#ffd166" stroke="#e0a100" stroke-width=".6"/>' +
+      '<g fill="#fff"><circle cx="44" cy="92" r="1"/><circle cx="56" cy="99" r="1.1"/><circle cx="48" cy="108" r="1"/><circle cx="27" cy="103" r="1"/><circle cx="73" cy="101" r="1"/><circle cx="52" cy="84" r=".9"/></g>';
+    return '<svg class="fig2" style="width:.96em;height:1.32em" viewBox="0 -7 100 138" aria-hidden="true">' +
+      '<path d="M30 28 Q17 62 27 94 Q34 99 40 93 Q46 99 50 93 Q54 99 60 93 Q66 99 73 94 Q83 62 70 28 Z" fill="#f2b53a"/>' +
+      '<path d="M26.5 58 Q24.5 78 29.5 91 M73.5 58 Q75.5 78 70.5 91 M31 50 Q29 70 34 90 M69 50 Q71 70 66 90" stroke="#ffd772" stroke-width="1.3" stroke-linecap="round" fill="none"/>' +
+      (zit ? '<g transform="translate(0 -11)">' + benen + '</g><g transform="translate(50 68) scale(1.14 .8) translate(-50 -68)">' + rok + '</g>' : benen + rok) +
+      '<path d="M35 61 Q25 72 23 86" stroke="' + HUID + '" stroke-width="5.5" stroke-linecap="round" fill="none"/>' + staf() +
       '<circle cx="23" cy="87.5" r="4" fill="' + HUID + '"/>' + wuifArm() +
       '<path d="M38 54 Q50 50 62 54 L63 70 Q50 75 37 70 Z" fill="#e0489a"/><path d="M41 54.5 Q50 61 59 54.5" stroke="#ffd6e9" stroke-width="1.6" fill="none"/>' +
       '<path d="M50 66 c-3.6 -2.4 -3.6 -5.8 -1.8 -5.8 c1 0 1.8 .8 1.8 1.7 c0 -.9 .8 -1.7 1.8 -1.7 c1.8 0 1.8 3.4 -1.8 5.8 Z" fill="#ffd166"/>' +
       '<path d="M37 67.5 Q50 72.5 63 67.5 L63.4 71.5 Q50 76.5 36.6 71.5 Z" fill="#ffd166"/><path d="M60 69 l8 -3 -1 7 Z M60 70 l7 6 -8 -1 Z" fill="#ffbf3c"/>' +
       '<circle cx="35" cy="58.5" r="7.6" fill="#ff8fc0"/><circle cx="65" cy="58.5" r="7.6" fill="#ff8fc0"/><path d="M29 61 Q35 65 41 61 M59 61 Q65 65 71 61" stroke="#ffd6e9" stroke-width="1.5" fill="none"/>' +
       '<rect x="46" y="45" width="8" height="9" fill="' + HUID + '"/><path d="M44 51.5 Q50 56 56 51.5" stroke="#fff" stroke-width="1.1" fill="none"/><circle cx="50" cy="54.6" r="1.3" fill="#7fd3f7"/>' +
-      '<g class="knik" style="transform-origin:50px 48px">' + hoofd('#f2b53a', '#ffd772', true) + '</g></svg>';
+      '<g class="knik" style="transform-origin:50px 48px">' + hoofd(heldHoofd('prinses')) + '</g></svg>';
   }
-  function prinsTekening() {
-    return '<svg class="fig2" style="width:.96em;height:1.32em" viewBox="0 -7 100 138" aria-hidden="true">' +
-      '<path d="M33 56 Q20 90 25 114 Q50 120 75 114 Q80 90 67 56 Z" fill="#c0396b"/><path d="M37 60 Q28 90 31 113 Q50 117 69 113 Q72 90 63 60 Z" fill="#8e2a52"/>' +
-      '<rect x="40" y="88" width="9" height="24" rx="3" fill="#35458f"/><rect x="51" y="88" width="9" height="24" rx="3" fill="#35458f"/>' +
+  function prinsTekening(zit) {
+    var benen = '<rect x="40" y="88" width="9" height="24" rx="3" fill="#35458f"/><rect x="51" y="88" width="9" height="24" rx="3" fill="#35458f"/>' +
       '<rect x="39" y="107" width="11" height="15" rx="3" fill="#7a4a26"/><rect x="50" y="107" width="11" height="15" rx="3" fill="#7a4a26"/><rect x="38.5" y="106" width="12" height="3.5" rx="1.5" fill="#ffd166"/><rect x="49.5" y="106" width="12" height="3.5" rx="1.5" fill="#ffd166"/>' +
-      '<ellipse cx="42" cy="124.5" rx="8" ry="4.2" fill="#5e3718"/><ellipse cx="58" cy="124.5" rx="8" ry="4.2" fill="#5e3718"/>' +
-      '<path d="M35 61 Q25 72 23 86" stroke="#4f7fe0" stroke-width="6.5" stroke-linecap="round" fill="none"/><circle cx="23" cy="88" r="4" fill="' + HUID + '"/>' + wuifArm('#4f7fe0') +
+      '<ellipse cx="42" cy="124.5" rx="8" ry="4.2" fill="#5e3718"/><ellipse cx="58" cy="124.5" rx="8" ry="4.2" fill="#5e3718"/>';
+    return '<svg class="fig2" style="width:.96em;height:1.32em" viewBox="0 -7 100 138" aria-hidden="true">' +
+      (zit ? '<path d="M33 56 Q20 84 25 102 Q50 108 75 102 Q80 84 67 56 Z" fill="#c0396b"/><path d="M37 60 Q28 84 31 101 Q50 105 69 101 Q72 84 63 60 Z" fill="#8e2a52"/><g transform="translate(0 -11)">' + benen + '</g>'
+        : '<path d="M33 56 Q20 90 25 114 Q50 120 75 114 Q80 90 67 56 Z" fill="#c0396b"/><path d="M37 60 Q28 90 31 113 Q50 117 69 113 Q72 90 63 60 Z" fill="#8e2a52"/>' + benen) +
+      '<path d="M35 61 Q25 72 23 86" stroke="#4f7fe0" stroke-width="6.5" stroke-linecap="round" fill="none"/>' + staf() + '<circle cx="23" cy="88" r="4" fill="' + HUID + '"/>' + wuifArm('#4f7fe0') +
       '<path d="M36 55 Q50 51 64 55 L66.5 93 Q50 98 33.5 93 Z" fill="#4f7fe0"/><path d="M47 52.5 L46 96 M53 52.5 L54 96" stroke="#ffd166" stroke-width="1.5"/>' +
       '<circle cx="50" cy="62" r="1.5" fill="#ffd166"/><circle cx="50" cy="69" r="1.5" fill="#ffd166"/>' +
       '<path d="M34.5 76 Q50 80.5 65.5 76 L65.8 81 Q50 85.5 34.2 81 Z" fill="#7a4a26"/><rect x="46.5" y="77.5" width="7" height="6.5" rx="1.2" fill="#ffd166" stroke="#e0a100" stroke-width=".7"/>' +
       '<circle cx="35" cy="58.5" r="7" fill="#3f6ad0"/><circle cx="65" cy="58.5" r="7" fill="#3f6ad0"/><path d="M29.5 60.5 Q35 64 40.5 60.5 M59.5 60.5 Q65 64 70.5 60.5" stroke="#ffd166" stroke-width="1.5" fill="none"/>' +
-      '<rect x="46" y="45" width="8" height="9" fill="' + HUID + '"/><path d="M42 54 L50 58.5 L58 54 L56 51 L50 54.5 L44 51 Z" fill="#fff"/>' +
-      '<g class="knik" style="transform-origin:50px 48px">' + hoofd('#7a4a26', '#a8703f', false) + '</g></svg>';
+      '<rect x="46" y="45" width="8" height="9" fill="' + HUID + '"/><path d="M42 54 L50 58.5 L58 54 L56 51 L50 54.5 L44 51 Z" fill="#fff"/>' + (draagt('strik') ? VLINDERDAS : '') +
+      '<g class="knik" style="transform-origin:50px 48px">' + hoofd(heldHoofd('prins')) + '</g></svg>';
+  }
+  // ---- de grote prijzen, zelf getekend ----
+  var BED_KOP = '<svg class="fig2" style="width:1.5em;height:1em" viewBox="0 0 150 100" aria-hidden="true">';
+  function bedTekening() {
+    var rand = '', x;
+    for (x = 24; x < 134; x += 11) rand += '<circle cx="' + x + '" cy="83" r="6"/>';
+    return BED_KOP +
+      '<rect x="8" y="84" width="7" height="10" rx="2" fill="#8e5bd0"/><rect x="135" y="84" width="7" height="10" rx="2" fill="#8e5bd0"/>' +
+      '<g fill="#ffd6e9">' + rand + '</g><rect x="16" y="68" width="122" height="15" rx="3" fill="#e0489a"/>' +
+      '<rect x="5" y="16" width="17" height="74" rx="8" fill="#ff8fc0" stroke="#e0489a" stroke-width="1.2"/><circle cx="13.5" cy="13" r="6" fill="#ffd166" stroke="#e0a100" stroke-width=".8"/>' +
+      '<path d="M13.5 46 c-5 -3.4 -5 -8 -2.5 -8 c1.4 0 2.5 1.1 2.5 2.4 c0 -1.3 1.1 -2.4 2.5 -2.4 c2.5 0 2.5 4.6 -2.5 8 Z" fill="#fff" opacity=".9"/>' +
+      '<rect x="131" y="44" width="14" height="46" rx="6" fill="#ff8fc0" stroke="#e0489a" stroke-width="1.2"/><circle cx="138" cy="42" r="5" fill="#ffd166" stroke="#e0a100" stroke-width=".8"/>' +
+      '<rect x="20" y="55" width="113" height="16" rx="5" fill="#fff" stroke="#eadcf0" stroke-width="1"/>' +
+      '<rect x="22" y="40" width="36" height="19" rx="9" fill="#fff" stroke="#e3d6ee" stroke-width="1.2" transform="rotate(-7 40 50)"/>' +
+      '<rect x="56" y="50" width="78" height="29" rx="6" fill="#b388ee"/><rect x="54" y="48" width="15" height="32" rx="6" fill="#e6d6fb"/>' +
+      '<g fill="#fff" opacity=".9"><path d="M84 58 l1.3 3 3.2 .4 -2.4 2.2 .7 3.2 -2.8 -1.6 -2.8 1.6 .7 -3.2 -2.4 -2.2 3.2 -.4 Z"/><path d="M110 62 l1.3 3 3.2 .4 -2.4 2.2 .7 3.2 -2.8 -1.6 -2.8 1.6 .7 -3.2 -2.4 -2.2 3.2 -.4 Z"/><circle cx="97" cy="71" r="1.5"/><circle cx="123" cy="56" r="1.5"/><circle cx="74" cy="72" r="1.3"/></g></svg>';
+  }
+  // de prinses of de prins in bed: alleen het hoofd op het kussen en de deken met een bobbel, precies over het bed heen
+  function heldInBed() {
+    var prins = staat.held === 'prins', h = prins ? HAAR.prins : HAAR.prinses;
+    return BED_KOP + (prins ? '' : '<ellipse cx="38" cy="45" rx="23" ry="15" fill="#f2b53a"/>') +
+      '<g transform="translate(-2.5 15.5) rotate(-12 40 34) translate(-2.5 7.5) scale(.85)">' + hoofd({ haar: h.haar, glans: h.glans, meisje: h.meisje, slaap: true }) + '</g>' +
+      '<path d="M52 60 Q60 43 82 47 Q112 41 134 53 V73 Q134 79 128 79 H58 Q52 79 52 73 Z" fill="#b388ee"/><path d="M52 60 Q60 43 82 47 L80 56 Q64 53 58 68 L52 70 Z" fill="#e6d6fb"/>' +
+      '<g fill="#fff" opacity=".9"><path d="M96 56 l1.3 3 3.2 .4 -2.4 2.2 .7 3.2 -2.8 -1.6 -2.8 1.6 .7 -3.2 -2.4 -2.2 3.2 -.4 Z"/><path d="M118 61 l1.3 3 3.2 .4 -2.4 2.2 .7 3.2 -2.8 -1.6 -2.8 1.6 .7 -3.2 -2.4 -2.2 3.2 -.4 Z"/><circle cx="84" cy="70" r="1.5"/><circle cx="108" cy="72" r="1.4"/></g>' +
+      '<g class="zz" fill="#8e5bd0" font-family="sans-serif" font-weight="700"><text x="62" y="30" font-size="11">z</text><text x="72" y="19" font-size="15">z</text><text x="86" y="7" font-size="19">z</text></g></svg>';
+  }
+  function regenboogTekening() {
+    var kleuren = ['#ff5d6c', '#ff9f43', '#ffd93b', '#6fd08c', '#5ab0e6', '#a26be0'], bogen = '';
+    kleuren.forEach(function (k, i) { var r = 50 - i * 6.5; bogen += '<path d="M' + (60 - r) + ' 62 A' + r + ' ' + r + ' 0 0 1 ' + (60 + r) + ' 62" stroke="' + k + '" stroke-width="7" fill="none"/>'; });
+    function wolk(x) { return '<g fill="#fff" stroke="#e6def3" stroke-width=".8"><circle cx="' + (x - 9) + '" cy="64" r="8"/><circle cx="' + x + '" cy="58" r="10"/><circle cx="' + (x + 10) + '" cy="64" r="8"/><rect x="' + (x - 10) + '" y="62" width="21" height="10" stroke="none"/></g>'; }
+    return '<svg class="fig2" style="width:1.4em;height:.9em" viewBox="0 0 120 77" aria-hidden="true">' + bogen + wolk(16) + wolk(103) +
+      '<path class="twinkel" d="M60 4 l1.5 4 4 1.5 -4 1.5 -1.5 4 -1.5 -4 -4 -1.5 4 -1.5 Z" fill="#fff"/></svg>';
+  }
+  function taartTekening() {
+    var kaarsen = [[38, '#7fd3f7'], [50, '#ffd166'], [62, '#b388ee']].map(function (k) {
+      return '<rect x="' + (k[0] - 2.2) + '" y="20" width="4.4" height="17" rx="1.5" fill="' + k[1] + '"/><path d="M' + (k[0] - 2.2) + ' 25 l4.4 -3 M' + (k[0] - 2.2) + ' 31 l4.4 -3" stroke="#fff" stroke-width="1.1"/><ellipse class="vlam" cx="' + k[0] + '" cy="14.5" rx="2.8" ry="4.8" fill="#ffb703"/><ellipse cx="' + k[0] + '" cy="15.5" rx="1.2" ry="2.3" fill="#fff3b0"/>';
+    }).join('');
+    return '<svg class="fig2" style="width:1em;height:1.1em" viewBox="0 0 100 110" aria-hidden="true">' +
+      '<ellipse cx="50" cy="100" rx="46" ry="7.5" fill="#fff" stroke="#e3d6ee" stroke-width="1.2"/>' +
+      '<rect x="13" y="64" width="74" height="35" rx="7" fill="#ffd6e9"/><path d="M13 76 Q22 82 31 76 T50 76 T69 76 T87 76" stroke="#fff" stroke-width="2.2" fill="none"/>' +
+      '<path d="M13 71 Q13 62 22 62 H78 Q87 62 87 71 Q87 77 82 77 Q78 77 78 72 Q74 82 69 72 Q64 80 59 72 Q54 84 49 72 Q44 79 39 72 Q34 83 29 72 Q24 78 20 73 Q18 78 15.5 76 Q13 75 13 71 Z" fill="#ff8fc0"/>' +
+      '<g fill="#e0489a"><circle cx="24" cy="90" r="2.6"/><circle cx="41" cy="91" r="2.6"/><circle cx="59" cy="91" r="2.6"/><circle cx="76" cy="90" r="2.6"/></g>' +
+      '<rect x="27" y="37" width="46" height="27" rx="6" fill="#fff0f7"/><path d="M27 44 Q27 35 35 35 H65 Q73 35 73 44 Q73 49 69.5 49 Q66 49 66 45 Q62 54 58 45 Q54 52 50 45 Q46 55 42 45 Q38 52 34 45 Q32 50 29.5 49 Q27 48 27 44 Z" fill="#b388ee"/>' +
+      '<g fill="#ff5d7a"><circle cx="20" cy="60" r="4.2"/><circle cx="80" cy="60" r="4.2"/></g><path d="M20 56 l1.5 -3 M80 56 l-1.5 -3" stroke="#4fa35a" stroke-width="1.3" stroke-linecap="round"/>' +
+      kaarsen + '</svg>';
+  }
+  function feeTekening() {
+    return '<svg class="fig2" style="width:1.05em;height:1.3em" viewBox="-6 -7 112 138" aria-hidden="true">' +
+      '<g class="vleugel" style="transform-origin:44px 66px"><ellipse cx="22" cy="54" rx="19" ry="27" transform="rotate(-24 22 54)" fill="#cfeeff" stroke="#fff" stroke-width="1.5" opacity=".9"/><ellipse cx="26" cy="86" rx="12" ry="17" transform="rotate(24 26 86)" fill="#e6d6fb" stroke="#fff" stroke-width="1.3" opacity=".9"/></g>' +
+      '<g class="vleugel" style="transform-origin:56px 66px"><ellipse cx="78" cy="54" rx="19" ry="27" transform="rotate(24 78 54)" fill="#cfeeff" stroke="#fff" stroke-width="1.5" opacity=".9"/><ellipse cx="74" cy="86" rx="12" ry="17" transform="rotate(-24 74 86)" fill="#e6d6fb" stroke="#fff" stroke-width="1.3" opacity=".9"/></g>' +
+      '<circle cx="31" cy="17" r="8" fill="#ff8fc0"/><circle cx="69" cy="17" r="8" fill="#ff8fc0"/>' +
+      '<rect x="42.5" y="92" width="5.5" height="26" rx="2.7" fill="' + HUID + '"/><rect x="52" y="92" width="5.5" height="26" rx="2.7" fill="' + HUID + '"/><ellipse cx="44" cy="120" rx="6.5" ry="3.6" fill="#4fbf8a"/><ellipse cx="56" cy="120" rx="6.5" ry="3.6" fill="#4fbf8a"/>' +
+      '<path d="M35 61 Q26 70 24 82" stroke="' + HUID + '" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="24" cy="84" r="3.7" fill="' + HUID + '"/>' +
+      '<g class="wuif" style="transform-origin:65px 60px"><path d="M65 60 Q76 56 80 45" stroke="' + HUID + '" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M80 45 L90 24" stroke="#b98a5a" stroke-width="1.6" stroke-linecap="round"/><path class="twinkel" d="M91 12 l2 5 5.3 .6 -4 3.6 1.2 5.2 -4.5 -2.7 -4.5 2.7 1.2 -5.2 -4 -3.6 5.3 -.6 Z" fill="#ffd166" stroke="#e0a100" stroke-width=".6"/><circle cx="80.3" cy="44" r="3.7" fill="' + HUID + '"/></g>' +
+      '<path d="M38 54 Q50 50 62 54 L72 94 l-7.5 -5 -7 7 -7.5 -6 -7.5 6 -7 -7 -7.5 5 Z" fill="#8fe0b8"/><path d="M38 54 Q50 50 62 54 L63.5 68 Q50 73 36.5 68 Z" fill="#4fbf8a"/>' +
+      '<circle cx="50" cy="61" r="2.4" fill="#ffd166"/><circle cx="36" cy="58" r="5.5" fill="#8fe0b8"/><circle cx="64" cy="58" r="5.5" fill="#8fe0b8"/>' +
+      '<rect x="46" y="45" width="8" height="9" fill="' + HUID + '"/>' +
+      '<g class="knik" style="transform-origin:50px 48px">' + hoofd({ haar: '#ff8fc0', glans: '#ffc3dc', meisje: true, kroon: false }) +
+      '<g transform="translate(64 14)"><circle r="2.3" cx="0" cy="-3.6" fill="#fff"/><circle r="2.3" cx="3.4" cy="-1.1" fill="#fff"/><circle r="2.3" cx="2.1" cy="2.9" fill="#fff"/><circle r="2.3" cx="-2.1" cy="2.9" fill="#fff"/><circle r="2.3" cx="-3.4" cy="-1.1" fill="#fff"/><circle r="2" fill="#ffd166"/></g></g></svg>';
+  }
+  function draaimolenTekening() {
+    var dak = '', rand = '', i, kl = ['#ff8fc0', '#fff'];
+    for (i = 0; i < 8; i++) dak += '<path d="M60 10 L' + (8 + i * 13) + ' 44 L' + (21 + i * 13) + ' 44 Z" fill="' + kl[i % 2] + '"/>';
+    for (i = 0; i < 9; i++) rand += '<circle cx="' + (11 + i * 12.25) + '" cy="46" r="6.2" fill="' + (i % 2 ? '#ffd166' : '#b388ee') + '"/>';
+    function paard(x, kleur, manen, klasse, spiegel) {
+      return '<g class="' + klasse + '"><rect x="' + (x - 1) + '" y="46" width="2" height="68" fill="#ffd166"/><g transform="translate(' + x + ' 86)' + (spiegel ? ' scale(-1 1)' : '') + '">' +
+        '<path d="M-9 4 v10 M-4 5 v10 M5 5 v10 M9 3 v10" stroke="' + kleur + '" stroke-width="3" stroke-linecap="round"/><ellipse cx="0" cy="0" rx="12" ry="7.5" fill="' + kleur + '" stroke="#e2d3ee" stroke-width=".8"/>' +
+        '<path d="M7 -3 L12 -15 L19 -10 L15 -1 Z" fill="' + kleur + '" stroke="#e2d3ee" stroke-width=".8"/><ellipse cx="16.5" cy="-11" rx="5.5" ry="4" fill="' + kleur + '" stroke="#e2d3ee" stroke-width=".8"/>' +
+        '<path d="M10 -15 Q4 -12 6 -3" stroke="' + manen + '" stroke-width="3.2" stroke-linecap="round" fill="none"/><path d="M-12 -1 Q-19 2 -16 10" stroke="' + manen + '" stroke-width="3" stroke-linecap="round" fill="none"/>' +
+        '<circle cx="17.5" cy="-12" r="1" fill="#2b2440"/><rect x="-5" y="-7" width="9" height="6" rx="2" fill="' + manen + '"/></g></g>';
+    }
+    return '<svg class="fig2" style="width:1.2em;height:1.3em" viewBox="0 0 120 130" aria-hidden="true">' +
+      '<rect x="55" y="44" width="10" height="72" fill="#ffbf3c"/><path d="M55 54 l10 8 M55 70 l10 8 M55 86 l10 8 M55 102 l10 8" stroke="#ff8fc0" stroke-width="2.5"/>' +
+      paard(30, '#fff', '#ff6fa8', 'paard op', false) + paard(90, '#fff', '#7fb8f7', 'paard neer', true) +
+      dak + '<path d="M60 10 L8 44 H112 Z" fill="none" stroke="#e0489a" stroke-width="1.2" stroke-linejoin="round"/>' + rand +
+      '<path d="M60 10 V-1" stroke="#8e5bd0" stroke-width="1.6" transform="translate(0 2)"/><path d="M60 2 l11 3.5 -11 3.5 Z" fill="#ff6fa8"/><circle cx="60" cy="11" r="3.5" fill="#ffd166" stroke="#e0a100" stroke-width=".7"/>' +
+      '<rect x="8" y="112" width="104" height="9" rx="4" fill="#b388ee"/><rect x="4" y="119" width="112" height="9" rx="4.5" fill="#8e5bd0"/>' +
+      '<g fill="#ffd166"><circle class="twinkel" cx="20" cy="123.5" r="2"/><circle cx="40" cy="123.5" r="2"/><circle class="twinkel" cx="60" cy="123.5" r="2"/><circle cx="80" cy="123.5" r="2"/><circle class="twinkel" cx="100" cy="123.5" r="2"/></g></svg>';
+  }
+  function bankTekening() {
+    return '<svg class="fig2" style="width:1.5em;height:.97em" viewBox="0 0 140 90" aria-hidden="true">' +
+      '<rect x="20" y="76" width="7" height="11" rx="2" fill="#ffd166" stroke="#e0a100" stroke-width=".7"/><rect x="113" y="76" width="7" height="11" rx="2" fill="#ffd166" stroke="#e0a100" stroke-width=".7"/>' +
+      '<path d="M16 62 V30 Q16 10 42 12 Q56 2 70 10 Q84 2 98 12 Q124 10 124 30 V62 Z" fill="#b388ee" stroke="#8e5bd0" stroke-width="1.2"/>' +
+      '<g fill="#8e5bd0"><circle cx="44" cy="30" r="2"/><circle cx="70" cy="26" r="2"/><circle cx="96" cy="30" r="2"/><circle cx="57" cy="42" r="2"/><circle cx="83" cy="42" r="2"/></g>' +
+      '<rect x="24" y="48" width="45" height="22" rx="8" fill="#d9bdf8" stroke="#b592ea" stroke-width="1"/><rect x="71" y="48" width="45" height="22" rx="8" fill="#d9bdf8" stroke="#b592ea" stroke-width="1"/>' +
+      '<rect x="18" y="66" width="104" height="13" rx="5" fill="#9a63dc"/>' +
+      '<rect x="3" y="36" width="25" height="44" rx="12" fill="#9a63dc" stroke="#7a44c0" stroke-width="1.2"/><rect x="112" y="36" width="25" height="44" rx="12" fill="#9a63dc" stroke="#7a44c0" stroke-width="1.2"/>' +
+      '<circle cx="15.5" cy="47" r="5" fill="#ffd166" stroke="#e0a100" stroke-width=".8"/><circle cx="124.5" cy="47" r="5" fill="#ffd166" stroke="#e0a100" stroke-width=".8"/>' +
+      '<path d="M96 60 c-11 -7.5 -11 -18 -5.5 -18 c3 0 5.5 2.4 5.5 5.2 c0 -2.8 2.5 -5.2 5.5 -5.2 c5.5 0 5.5 10.5 -5.5 18 Z" fill="#ff8fc0" stroke="#e0489a" stroke-width="1"/></svg>';
+  }
+  function zwaanTekening() {
+    return '<svg class="fig2" style="width:1.15em;height:1.05em" viewBox="0 0 110 100" aria-hidden="true">' +
+      '<ellipse cx="56" cy="86" rx="46" ry="7" fill="#9bdcf7" opacity=".75"/><path d="M18 88 q8 -3 16 0 M70 91 q8 -3 16 0" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round"/>' +
+      '<path d="M22 70 Q20 50 48 47 Q74 44 90 56 Q104 60 98 72 Q92 84 60 86 Q30 86 22 70 Z" fill="#fff" stroke="#d9d0ea" stroke-width="1.3"/>' +
+      '<path d="M44 62 Q58 34 92 42 Q82 50 90 56 Q74 54 80 64 Q62 60 52 72 Z" fill="#f4eefb" stroke="#d9d0ea" stroke-width="1.2"/><path d="M56 58 Q66 46 80 46 M62 64 Q70 56 80 56" stroke="#d9d0ea" stroke-width="1.1" fill="none"/>' +
+      '<g class="knik" style="transform-origin:30px 66px"><path d="M32 68 Q10 52 22 32 Q31 20 25 13" stroke="#d9d0ea" stroke-width="12.5" stroke-linecap="round" fill="none"/><path d="M32 68 Q10 52 22 32 Q31 20 25 13" stroke="#fff" stroke-width="10" stroke-linecap="round" fill="none"/>' +
+      '<circle cx="24" cy="13" r="8" fill="#fff" stroke="#d9d0ea" stroke-width="1.2"/><path d="M17.5 11 L4 15.5 L17 18 Z" fill="#ff9f43" stroke="#e07f1c" stroke-width=".7"/><path d="M17.5 11 l3 1.5 -1.5 4.5 -2 1 Z" fill="#2b2440"/>' +
+      '<circle cx="23.5" cy="11" r="1.5" fill="#2b2440"/><circle cx="24" cy="10.5" r=".5" fill="#fff"/>' +
+      '<path d="M19.5 6 L20 -2 L23.5 3 L26.5 -3 L28.5 3.5 L32 0 L31 8 Z" fill="#ffd166" stroke="#e0a100" stroke-width=".7" stroke-linejoin="round"/></g></svg>';
+  }
+  function pianoTekening() {
+    var toetsen = '', x;
+    for (x = 19.5; x < 118; x += 7.5) toetsen += 'M' + x + ' 61 v11 ';
+    var zwart = [17, 24.5, 39.5, 47, 54.5, 69.5, 77, 92, 99.5, 107].map(function (z) { return '<rect x="' + z + '" y="61" width="4.5" height="6.5" rx="1" fill="#2b2440"/>'; }).join('');
+    function noot(x, y, kleur) { return '<g class="twinkel"><ellipse cx="' + x + '" cy="' + y + '" rx="4" ry="3" fill="' + kleur + '" transform="rotate(-20 ' + x + ' ' + y + ')"/><path d="M' + (x + 3.4) + ' ' + (y - 1) + ' v-13 q4 1 5 5" stroke="' + kleur + '" stroke-width="1.8" fill="none" stroke-linecap="round"/></g>'; }
+    return '<svg class="fig2" style="width:1.4em;height:1.24em" viewBox="0 -10 130 115" aria-hidden="true">' +
+      '<rect x="14" y="80" width="11" height="22" rx="3" fill="#c0396b"/><rect x="105" y="80" width="11" height="22" rx="3" fill="#c0396b"/>' +
+      '<rect x="56" y="92" width="5" height="9" rx="2" fill="#ffd166"/><rect x="69" y="92" width="5" height="9" rx="2" fill="#ffd166"/><path d="M58.5 82 v11 M71.5 82 v11" stroke="#e0a100" stroke-width="1.2"/>' +
+      '<rect x="10" y="20" width="110" height="64" rx="7" fill="#ff8fc0" stroke="#e0489a" stroke-width="1.3"/><rect x="6" y="14" width="118" height="11" rx="5" fill="#e0489a"/>' +
+      '<path d="M22 34 h14 M94 34 h14" stroke="#ffd166" stroke-width="2" stroke-linecap="round"/><path d="M29 44 c-5 -3.4 -5 -8 -2.5 -8 c1.4 0 2.5 1.1 2.5 2.4 c0 -1.3 1.1 -2.4 2.5 -2.4 c2.5 0 2.5 4.6 -2.5 8 Z M101 44 c-5 -3.4 -5 -8 -2.5 -8 c1.4 0 2.5 1.1 2.5 2.4 c0 -1.3 1.1 -2.4 2.5 -2.4 c2.5 0 2.5 4.6 -2.5 8 Z" fill="#ffd6e9"/>' +
+      '<rect x="46" y="28" width="38" height="24" rx="2" fill="#fff" stroke="#e3d6ee" stroke-width="1"/><path d="M50 35 h30 M50 40 h30 M50 45 h30" stroke="#cdbfe0" stroke-width=".9"/><circle cx="56" cy="40" r="1.8" fill="#2b2440"/><circle cx="65" cy="35" r="1.8" fill="#2b2440"/><circle cx="74" cy="45" r="1.8" fill="#2b2440"/>' +
+      '<rect x="5" y="56" width="120" height="20" rx="4" fill="#e0489a"/><rect x="12" y="60" width="106" height="13" rx="1.5" fill="#fff"/><path d="' + toetsen + '" stroke="#cdbfe0" stroke-width=".8"/>' + zwart +
+      noot(26, 6, '#8e5bd0') + noot(62, -1, '#ff6fa8') + noot(98, 6, '#4aa3df') + '</svg>';
   }
   // een hele kat, zittend, met een staart die kwispelt; de kleuren maken er een rode kat, een grijze poes of een zwarte kat van
   function katTekening(vacht, licht, streep, oog) {
@@ -1144,26 +1289,57 @@
       '<circle cx="119.5" cy="41" r="3.2" fill="#ff9fb8" opacity=".55"/><circle cx="128.5" cy="41.5" r="1" fill="#c79bb3"/><path d="M122 46 Q126 48.5 130 46" stroke="#c0396b" stroke-width="1.3" stroke-linecap="round" fill="none"/>' +
       '<circle cx="90" cy="60" r="2.8" fill="#ff6fa8"/><circle cx="95.5" cy="64.5" r="2.8" fill="#ffd166"/><circle cx="101" cy="68.5" r="2.8" fill="#ff6fa8"/><circle cx="105" cy="73.5" r="2.5" fill="#b388ee"/></g></svg>';
   }
-  function heldTekening() { return staat.held === 'prins' ? prinsTekening() : prinsesTekening(); }
+  function heldTekening(zit) { return staat.held === 'prins' ? prinsTekening(zit) : prinsesTekening(zit); }
+  // Wat de prinses of prins kan dragen: sleep het op de figuur en het gaat aan; een tik op de figuur legt het weer neer.
+  var DRAAGBAAR = { kroon: 'draagt de kroon', strik: 'heeft de strik om', toverstaf: 'heeft de toverstaf', ballon: 'houdt de ballon vast' };
+  // Waar de prinses of prins is: 'bed' (ligt erin), 'bank' of 'troon' (zit erop), of gewoon staand.
+  function heldPose(d) {
+    var k = staat.kasteel;
+    if (!d.prinses) return '';
+    if ((k.heldIn === 'bed' || k.heldIn === 'bank') && d[k.heldIn]) return k.heldIn;
+    if (k.heldIn === 'troon' && d === k.binnen) return 'troon';
+    return '';
+  }
+  function opBank(d) { return [d.bank[0], Math.round((d.bank[1] - 6) * 10) / 10]; }
+  // Na het neerzetten: iets draagbaars op de figuur gaat aan; de figuur bij het bed gaat liggen, bij de bank of de troon zitten.
+  function zetNeer(id, d) {
+    var k = staat.kasteel, wie = staat.held === 'prins' ? 'De prins' : 'De prinses', p = d[id], h = d.prinses;
+    if ((id === 'bed' || id === 'bank') && k.heldIn === id && h) { d.prinses = id === 'bed' ? d.bed.slice() : opBank(d); return; }   // het meubel verhuist met de figuur erop
+    if (DRAAGBAAR[id] && h && heldPose(d) !== 'bed' && Math.abs(p[0] - h[0]) < 7 && Math.abs(p[1] - h[1]) < 14) {
+      delete d[id]; k.draagt.push(id); zetHeld(); spreek(wie + ' ' + DRAAGBAAR[id] + '.'); return;
+    }
+    if (id !== 'prinses') return;
+    k.heldIn = '';
+    if (d.bed && Math.abs(p[0] - d.bed[0]) < 11 && Math.abs(p[1] - d.bed[1]) < 14) { k.heldIn = 'bed'; d.prinses = d.bed.slice(); spreek(wie + ' gaat slapen. Welterusten!'); }
+    else if (d.bank && Math.abs(p[0] - d.bank[0]) < 10 && Math.abs(p[1] - d.bank[1]) < 13) { k.heldIn = 'bank'; d.prinses = opBank(d); spreek(wie + ' zit op de bank.'); }
+    else if (d === k.binnen && Math.abs(p[0] - 50) < 9 && p[1] > 34 && p[1] < 68) { k.heldIn = 'troon'; d.prinses = [50, 46]; spreek(wie + ' zit op de troon.'); }
+  }
+  // tik op de figuur: het laatste wat hij of zij draagt gaat af en ligt ernaast
+  function zetAf(d) {
+    var id = staat.kasteel.draagt.pop(), h = d.prinses;
+    d[id] = [Math.min(95, Math.round(h[0] + 9)), Math.min(93, Math.round(h[1] + 6))];
+    zetHeld();
+    return id;
+  }
   // zet de prinses of de prins in de lijst, naar de keuze in het ouderdeel
   function zetHeld() { var p = spul('prinses'); p[1] = heldTekening(); p[2] = staat.held === 'prins' ? 'een prins' : 'een prinses'; }
   // Grote en kleine prijzen wisselen elkaar af: na een paar kleine dingen komt er steeds een grote prijs.
   var GROOT = ['eenhoorn', 'prinses', 'bed', 'regenboog', 'taart', 'fee', 'draaimolen', 'bank', 'zwaan', 'piano'];
   function isGroot(id) { return GROOT.indexOf(id) >= 0; }
   var SPULLEN = [   // id, plaatje, naam voor de stem. Bij elk nieuw level komt het eerstvolgende ding vrij dat ze nog niet heeft.
-    ['kat', katTekening('#f6a23c', '#ffe6c2', '#d97b1c', '#6cc777'), 'een kat'], ['eenhoorn', eenhoornTekening(), 'een eenhoorn'], ['tulp', '&#127799;', 'een tulp'], ['strik', '&#127872;', 'een strik'],
-    ['prinses', prinsesTekening(), 'een prinses'], ['roos', '&#127801;', 'een roos'], ['beer', '&#129528;', 'een knuffelbeer'], ['kroon', '&#128081;', 'een kroon'],
-    ['bed', '&#128719;&#65039;', 'een bed'], ['poes', katTekening('#bdb8cc', '#ffffff', '#928ca8', '#5ab0e6'), 'een poes'], ['ballon', '&#127880;', 'een ballon'], ['vlinder', '&#129419;', 'een vlinder'],
-    ['regenboog', '&#127752;', 'een regenboog'], ['spiegel', '&#129694;', 'een spiegel'], ['zonnebloem', '&#127803;', 'een zonnebloem'], ['konijn', '&#128048;', 'een konijn'],
-    ['taart', '&#127874;', 'een taart'], ['ster', '&#127775;', 'een ster'], ['schilderij', '&#128444;&#65039;', 'een schilderij'], ['cadeau', '&#127873;', 'een cadeau'],
-    ['fee', '&#129498;', 'een fee'], ['zwartekat', katTekening('#463e5e', '#6a6288', '#2b2440', '#ffd166'), 'een zwarte kat'], ['bloesem', '&#127800;', 'een bloem'], ['kaars', '&#128367;&#65039;', 'een kaars'],
-    ['draaimolen', '&#127904;', 'een draaimolen'], ['diamant', '&#128142;', 'een diamant'], ['cupcake', '&#129473;', 'een cakeje'], ['maan', '&#127769;', 'een maan'],
-    ['bank', '&#128715;&#65039;', 'een bank'], ['paddenstoel', '&#127812;', 'een paddenstoel'], ['toverstaf', '&#129668;', 'een toverstaf'], ['boeket', '&#128144;', 'een bos bloemen'],
-    ['zwaan', '&#129442;', 'een zwaan'], ['duif', '&#128330;&#65039;', 'een duif'], ['jurk', '&#128087;', 'een jurk'], ['plant', '&#129716;', 'een plant'],
-    ['schoentje', '&#128096;', 'een schoentje'], ['boeken', '&#128218;', 'een stapel boeken'], ['theepot', '&#129750;', 'een theepot'], ['piano', '&#127929;', 'een piano']
+    ['kat', katTekening('#f6a23c', '#ffe6c2', '#d97b1c', '#6cc777'), 'een kat'], ['eenhoorn', eenhoornTekening(), 'een eenhoorn'], ['tulp', '&#127799;', 'een tulp'], ['strik', strikTekening(), 'een strik'],
+    ['prinses', prinsesTekening(), 'een prinses'], ['roos', '&#127801;', 'een roos'], ['beer', '&#129528;', 'een knuffelbeer'], ['kroon', kroonTekening(), 'een kroon'],
+    ['bed', bedTekening(), 'een bed'], ['poes', katTekening('#bdb8cc', '#ffffff', '#928ca8', '#5ab0e6'), 'een poes'], ['ballon', ballonTekening(), 'een ballon'], ['vlinder', '&#129419;', 'een vlinder'],
+    ['regenboog', regenboogTekening(), 'een regenboog'], ['spiegel', '&#129694;', 'een spiegel'], ['zonnebloem', '&#127803;', 'een zonnebloem'], ['konijn', '&#128048;', 'een konijn'],
+    ['taart', taartTekening(), 'een taart'], ['ster', '&#127775;', 'een ster'], ['schilderij', '&#128444;&#65039;', 'een schilderij'], ['cadeau', '&#127873;', 'een cadeau'],
+    ['fee', feeTekening(), 'een fee'], ['zwartekat', katTekening('#463e5e', '#6a6288', '#2b2440', '#ffd166'), 'een zwarte kat'], ['bloesem', '&#127800;', 'een bloem'], ['kaars', '&#128367;&#65039;', 'een kaars'],
+    ['draaimolen', draaimolenTekening(), 'een draaimolen'], ['diamant', '&#128142;', 'een diamant'], ['cupcake', '&#129473;', 'een cakeje'], ['maan', '&#127769;', 'een maan'],
+    ['bank', bankTekening(), 'een bank'], ['paddenstoel', '&#127812;', 'een paddenstoel'], ['toverstaf', toverstafTekening(), 'een toverstaf'], ['boeket', '&#128144;', 'een bos bloemen'],
+    ['zwaan', zwaanTekening(), 'een zwaan'], ['duif', '&#128330;&#65039;', 'een duif'], ['jurk', '&#128087;', 'een jurk'], ['plant', '&#129716;', 'een plant'],
+    ['schoentje', '&#128096;', 'een schoentje'], ['boeken', '&#128218;', 'een stapel boeken'], ['theepot', '&#129750;', 'een theepot'], ['piano', pianoTekening(), 'een piano']
   ];
   // hoe groot een ding is ten opzichte van de rest
-  var MAAT = { kat: 1.15, poes: 1.15, zwartekat: 1.15, roos: 0.68, tulp: 0.8, prinses: 1.35, eenhoorn: 1.35, bed: 1.5, bank: 1.4, piano: 1.4, draaimolen: 1.3, kroon: 0.8, kaars: 0.8, schoentje: 0.75, cupcake: 0.75, theepot: 0.8, strik: 0.8, diamant: 0.75 };
+  var MAAT = { kat: 1.15, poes: 1.15, zwartekat: 1.15, roos: 0.68, tulp: 0.8, prinses: 1.35, eenhoorn: 1.35, bed: 1.5, bank: 1.9, piano: 1.2, draaimolen: 1.5, fee: 1.1, taart: 1.1, zwaan: 1.1, regenboog: 1.25, kroon: 0.8, kaars: 0.8, schoentje: 0.75, cupcake: 0.75, theepot: 0.8, strik: 0.8, diamant: 0.75 };
   // volgorde van voor de binnenkant er was: daarmee wordt bepaald wat iemand al had
   var OUDE_VOLGORDE = ['kat', 'eenhoorn', 'tulp', 'prinses', 'regenboog', 'roos', 'kroon', 'poes', 'vlinder', 'fee', 'zonnebloem', 'strik', 'konijn', 'ster', 'zwartekat', 'bloesem', 'zwaan', 'diamant', 'draaimolen', 'maan', 'paddenstoel', 'toverstaf', 'taart', 'duif'];
   // zoveel rondjes zijn er in totaal nodig voor level 1, 2, 3 enzovoort: eerst snel, daarna rustiger
@@ -1289,7 +1465,8 @@
   var BEWEGING = {
     kat: 'dier', eenhoorn: 'dier', poes: 'dier', konijn: 'dier', zwartekat: 'dier', zwaan: 'dier',
     tulp: 'bloem', roos: 'bloem', zonnebloem: 'bloem', bloesem: 'bloem', paddenstoel: 'bloem',
-    regenboog: 'lucht', vlinder: 'lucht', fee: 'lucht', ster: 'lucht', maan: 'lucht', duif: 'lucht'
+    bed: 'rust', bank: 'rust', piano: 'rust', draaimolen: 'rust', taart: 'rust',
+    regenboog: 'lucht', ballon: 'lucht', vlinder: 'lucht', fee: 'lucht', ster: 'lucht', maan: 'lucht', duif: 'lucht'
   };
   // Het maatje: een dier dat tijdens het rondje naar het kasteel loopt. Ze kiest het zelf uit de dieren die ze heeft.
   var MAATJES = ['kat', 'eenhoorn', 'poes', 'konijn', 'zwartekat', 'zwaan'];
@@ -1364,7 +1541,7 @@
   function levelNu() { var r = rondjesTotaal(), l = 0; while (l < LEVEL_BIJ.length && LEVEL_BIJ[l] <= r) l++; return l; }
   function spul(id) { return SPULLEN.filter(function (x) { return x[0] === id; })[0]; }
   function heeft(id) { return staat.kasteel.vrij.indexOf(id) >= 0; }
-  function geplaatst(id) { return !!(staat.kasteel.dingen[id] || staat.kasteel.binnen[id]); }
+  function geplaatst(id) { return !!(staat.kasteel.dingen[id] || staat.kasteel.binnen[id] || draagt(id)); }
   function losseSpullen() { return SPULLEN.filter(function (x) { return heeft(x[0]) && !geplaatst(x[0]); }); }
   function volgendeDingen(n) { return SPULLEN.filter(function (x) { return !heeft(x[0]); }).slice(0, n); }
   // Geeft voor elk gehaald level het eerstvolgende ding dat ze nog niet heeft. Wat ze heeft raakt ze nooit kwijt.
@@ -1380,14 +1557,16 @@
   function isBinnen() { return staat.kasteel.kant === 'binnen'; }
   function plaatDingen() { return isBinnen() ? staat.kasteel.binnen : staat.kasteel.dingen; }
   function kasteelPlaat(bewerk, neer) {
-    var d = plaatDingen();
+    var d = plaatDingen(), pose = heldPose(d);
+    function diepte(id) { return id === 'prinses' && (pose === 'bed' || pose === 'bank') ? d[pose][1] + 0.01 : d[id][1]; }
     // van achter naar voor: wat lager op de plaat staat is dichterbij, dus groter en voorop
-    var dingen = Object.keys(d).filter(function (id) { return spul(id); }).sort(function (a, b) { return d[a][1] - d[b][1]; }).map(function (id, nr) {
-      var x = spul(id), p = d[id];
-      var klasse = 'plek b-' + (BEWEGING[id] || 'ding') + (id === neer ? ' neer' : '');
-      var stijl = ' style="left:' + p[0] + '%;top:' + p[1] + '%;font-size:' + ((0.7 + 0.006 * p[1]) * (MAAT[id] || 1)).toFixed(2) + 'em;animation-delay:-' + (nr * 0.7).toFixed(1) + 's"';
-      return bewerk ? '<button class="' + klasse + ' sleep" data-id="' + id + '"' + stijl + ' aria-label="' + x[2] + '">' + x[1] + '</button>'
-        : '<span class="' + klasse + '"' + stijl + '>' + x[1] + '</span>';
+    var dingen = Object.keys(d).filter(function (id) { return spul(id); }).sort(function (a, b) { return diepte(a) - diepte(b); }).map(function (id, nr) {
+      var x = spul(id), p = d[id], zo = id === 'prinses' ? pose : '';
+      var beeld = zo === 'bed' ? heldInBed() : zo ? heldTekening(true) : x[1];
+      var klasse = 'plek b-' + (zo ? 'rust' : (BEWEGING[id] || 'ding')) + (id === neer ? ' neer' : '');
+      var stijl = ' style="left:' + p[0] + '%;top:' + p[1] + '%;font-size:' + ((0.7 + 0.006 * p[1]) * (zo === 'bed' ? MAAT.bed : (MAAT[id] || 1))).toFixed(2) + 'em;animation-delay:-' + (nr * 0.7).toFixed(1) + 's"';
+      return bewerk ? '<button class="' + klasse + ' sleep" data-id="' + id + '"' + stijl + ' aria-label="' + x[2] + '">' + beeld + '</button>'
+        : '<span class="' + klasse + '"' + stijl + '>' + beeld + '</span>';
     }).join('');
     return '<div class="scene' + (bewerk ? ' bewerk' : '') + (isBinnen() ? ' binnen' : '') + '" id="scene">' + (isBinnen() ? BINNEN_SVG : KASTEEL_SVG) + dingen +
       (!bewerk && !isBinnen() ? '<button class="deur" id="deur" aria-label="Naar binnen"></button>' : '') + '</div>';
@@ -1402,6 +1581,11 @@
     delete k.plek;
     if (!k.binnen) k.binnen = {};
     if (!k.kant) k.kant = 'buiten';
+    if (!k.heldIn) k.heldIn = '';
+    if (!k.draagt) {   // wie de kroon of de toverstaf al had en nergens had neergezet: de figuur houdt hem aan
+      k.draagt = [];
+      ['kroon', 'toverstaf'].forEach(function (id) { if (k.vrij.indexOf(id) >= 0 && !k.dingen[id] && !k.binnen[id]) k.draagt.push(id); });
+    }
     if (!k.vrij) {
       k.vrij = OUDE_VOLGORDE.slice(0, Math.min(levelNu(), OUDE_VOLGORDE.length));
       Object.keys(k.dingen).forEach(function (id) { if (spul(id) && k.vrij.indexOf(id) < 0) k.vrij.push(id); });
@@ -1448,7 +1632,7 @@
         if (bezig || (ev.button !== undefined && ev.button > 0)) return;
         ev.preventDefault();
         bezig = true;
-        var id = el.getAttribute('data-id'), scene = $('#scene');
+        var id = el.getAttribute('data-id'), scene = $('#scene'), sx = ev.clientX, sy = ev.clientY, vanPlaat = el.classList.contains('plek');
         var maat = scene.getBoundingClientRect().width / 11 * (MAAT[id] || 1);
         var omhoog = ev.pointerType === 'touch' ? maat * 0.55 : 0;   // iets boven de vinger, anders ziet ze het ding niet
         var zweef = document.createElement('div');
@@ -1468,12 +1652,15 @@
           el.onpointermove = el.onpointerup = el.onpointercancel = null;
           if (zweef.parentNode) zweef.parentNode.removeChild(zweef);
           bezig = false; neer = null;
-          if (e.type === 'pointerup') {
+          if (e.type === 'pointerup' && vanPlaat && Math.abs(e.clientX - sx) < 8 && Math.abs(e.clientY - sy) < 8) {
+            if (id === 'prinses' && staat.kasteel.draagt.length) { neer = zetAf(plaatDingen()); piep(true); bewaar(); }
+          } else if (e.type === 'pointerup') {
             var p = plek(e), d = plaatDingen();
             if (p.binnen) {
               d[id] = [Math.round(Math.min(95, Math.max(5, p.px)) * 10) / 10, Math.round(Math.min(93, Math.max(7, p.py)) * 10) / 10];
+              zetNeer(id, d);
               piep(true); neer = id;   // het ding ploft op zijn plek
-            } else delete d[id];
+            } else { delete d[id]; if (id === 'prinses' || id === 'bed') staat.kasteel.heldIn = ''; }
             bewaar();
           }
           teken();
@@ -1680,7 +1867,7 @@
     maakReeks: maakReeks, maakNietBij: maakNietBij, maakRondje: maakRondje, klok: klok, geldstuk: geldstuk, geldLos: geldLos, geldGretig: geldGretig, getalBuren: getalBuren, getallenlijn: getallenlijn, kiesStem: kiesStem, klaar: klaar, maatje: maatje, levelNu: levelNu, SPULLEN: SPULLEN, LEVEL_BIJ: LEVEL_BIJ, PLEKKEN: PLEKKEN,
     staat: function () { return staat; }, rondje: function () { return rondje; }
   };
-  zetHeld();
   migreerKasteel();
+  zetHeld();
   thuis();
 })();
