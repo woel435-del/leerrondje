@@ -15,7 +15,7 @@
   function standaard() {
     var letters = {};
     ALLE_KLANKEN.forEach(function (k) { letters[k] = true; });
-    return { letters: letters, rekenNiveau: 1, rekenAuto: true, dierNiveau: 2, onderdelen: { klok: true, geld: true }, items: {}, log: [], dagen: {}, stem: '', tempo: 0.7 };
+    return { letters: letters, rekenNiveau: 1, rekenAuto: true, dierNiveau: 2, onderdelen: { klok: true, geld: true, getallen: true, lijn: true }, items: {}, log: [], dagen: {}, stem: '', tempo: 0.7 };
   }
   function laad() {
     try {
@@ -23,6 +23,7 @@
       if (s && s.letters && s.items) {
         var d = standaard();
         Object.keys(d).forEach(function (k) { if (s[k] === undefined) s[k] = d[k]; });
+        Object.keys(d.onderdelen).forEach(function (k) { if (s.onderdelen[k] === undefined) s.onderdelen[k] = d.onderdelen[k]; });
         ALLE_KLANKEN.forEach(function (k) { if (s.letters[k] === undefined) s.letters[k] = true; });
         return s;
       }
@@ -268,6 +269,54 @@
     });
   }
 
+  // ---------- rekenen: getallen tot 100 lezen ----------
+  function getalMax() { return staat.rekenNiveau <= 1 ? 20 : (staat.rekenNiveau === 2 ? 50 : 100); }
+  function getalBuren(n) {
+    // getallen die er in het Nederlands op lijken: 47 en 74, 14 en 40, en een tiental of een meer of minder
+    var t = Math.floor(n / 10), e = n % 10, lijkt = [];
+    if (n >= 12 && n <= 99 && e !== 0 && e !== t) lijkt.push(e * 10 + t);
+    if (n >= 13 && n <= 19) lijkt.push((n - 10) * 10);
+    if (n >= 30 && n <= 90 && e === 0) lijkt.push(t + 10);
+    var rest = schud([n + 10, n - 10, n + 1, n - 1]).concat([n + 2, n - 2]), uit = [];
+    lijkt.concat(rest).forEach(function (x) { if (x >= 1 && x <= 100 && x !== n && uit.indexOf(x) < 0 && uit.length < 3) uit.push(x); });
+    return uit;
+  }
+  function kiesGetal(aantal) {
+    var getallen = []; for (var g = (getalMax() === 20 ? 1 : 10); g <= getalMax(); g++) getallen.push(String(g));
+    return kiesUit('n:', getallen, aantal).map(function (k) {
+      var n = +k;
+      // de stem zegt het getal: aantikken tussen getallen die erop lijken, of zelf intikken
+      if (Math.random() < 0.5) return { soort: 'getaltik', sleutel: 'n:' + k, n: n, antwoord: n };
+      return { soort: 'getalkies', sleutel: 'n:' + k, n: n, opties: schud([n].concat(getalBuren(n))) };
+    });
+  }
+
+  // ---------- rekenen: getallenlijn tot 20 ----------
+  function lijnMax() { return staat.rekenNiveau <= 1 ? 10 : 20; }
+  function getallenlijn(max, n) {
+    var stap = 400 / max, uit = '';
+    for (var i = 0; i <= max; i++) {
+      var x = (20 + i * stap).toFixed(1), vast = i % 5 === 0;
+      uit += '<line x1="' + x + '" y1="' + (vast ? 36 : 42) + '" x2="' + x + '" y2="' + (vast ? 64 : 58) + '" stroke="#2b2440" stroke-width="' + (vast ? 4 : 3) + '" stroke-linecap="round"/>';
+      if (vast) uit += '<text x="' + x + '" y="88">' + i + '</text>';
+    }
+    var px = 20 + n * stap;
+    return '<svg viewBox="0 0 440 94" class="lijnplaat" role="img" aria-label="Getallenlijn">' +
+      '<line x1="14" y1="50" x2="426" y2="50" stroke="#2b2440" stroke-width="4" stroke-linecap="round"/>' +
+      '<g font-size="21" font-weight="700" text-anchor="middle" fill="#2b2440">' + uit + '</g>' +
+      '<path d="M' + (px - 9).toFixed(1) + ' 4 L' + (px + 9).toFixed(1) + ' 4 L' + px.toFixed(1) + ' 30 Z" fill="#e63946" stroke="#e63946" stroke-width="3" stroke-linejoin="round"/></svg>';
+  }
+  function kiesLijn(aantal) {
+    var max = lijnMax(), getallen = [];
+    for (var g = 1; g < max; g++) if (g % 5 !== 0) getallen.push(String(g));   // 0, 5, 10, 15 en 20 staan er al bij
+    return kiesUit('l:', getallen, aantal).map(function (k) {
+      var n = +k;
+      // het getal bij de pijl intikken, of zelf de plek van een getal aantikken
+      if (Math.random() < 0.5) return { soort: 'lijn', sleutel: 'l:' + k, n: n, max: max, antwoord: n };
+      return { soort: 'lijnkies', sleutel: 'l:' + k, n: n, max: max };
+    });
+  }
+
   // ---------- woorden ----------
   function klanken(woord) {
     var uit = [], i = 0;
@@ -440,8 +489,11 @@
     var gebruikt = {};
     var taal = [].concat(kiesWoorden(2, gebruikt), kiesDieren(2), kiesSpelling(2, gebruikt), kiesRijm(1, gebruikt));
     var tekort = Math.max(0, 7 - taal.length);   // te weinig letters aangevinkt: meer sommen
-    var extra = [].concat(staat.onderdelen.klok ? kiesKlok(1) : [], staat.onderdelen.geld ? kiesGeld(1) : []);
-    var rekenen = schud([].concat(kiesSommen(5 - extra.length + tekort), kiesSplits(2), kiesHoeveel(1), extra));
+    var o = staat.onderdelen;
+    var extra = [].concat(o.klok ? kiesKlok(1) : [], o.geld ? kiesGeld(1) : [], o.getallen ? kiesGetal(1) : [], o.lijn ? kiesLijn(1) : []);
+    // acht rekenopgaven: altijd minstens drie sommen, de rest verdeeld over de andere onderdelen
+    var nSplits = extra.length >= 3 ? 1 : 2, nHoeveel = extra.length >= 4 ? 0 : 1;
+    var rekenen = schud([].concat(kiesSommen(8 - extra.length - nSplits - nHoeveel + tekort), kiesSplits(nSplits), kiesHoeveel(nHoeveel), extra));
     taal = schud(taal);
     var puzzels = schud([maakReeks(), maakReeks(), maakNietBij(), maakNietBij()]);
     var r = Math.ceil(rekenen.length / 2), t = Math.ceil(taal.length / 2);
@@ -459,7 +511,8 @@
     var stap = rondje.rij[rondje.nr];
     var schermen = {
       som: toonSom, splits: toonSplits, hoeveel: toonHoeveel, klok: toonKlok, klokkies: toonKlokKies,
-      geldtel: toonGeldTel, geldbetaal: toonGeldBetaal, woord: toonWoord, spelling: toonSpelling, rijm: toonRijm,
+      geldtel: toonGeldTel, geldbetaal: toonGeldBetaal, getaltik: toonGetalTik, getalkies: toonGetalKies,
+      lijn: toonLijn, lijnkies: toonLijnKies, woord: toonWoord, spelling: toonSpelling, rijm: toonRijm,
       dier: toonDier, dierwoord: toonDier, reeks: toonReeks, nietbij: toonNietBij, memory: toonMemory
     };
     schermen[stap.soort](stap);
@@ -555,7 +608,7 @@
         var t = knop.getAttribute('data-t');
         if (t === 'wis') invoer = invoer.slice(0, -1);
         else if (t === 'ok') { if (invoer !== '') controleer(); return; }
-        else if (invoer.length < 2) invoer += t;
+        else if (invoer.length < (c.lengte || 2)) invoer += t;
         vak.textContent = invoer; vak.className = 'vak';
       };
     });
@@ -689,14 +742,54 @@
     };
   }
 
+  // ---------- schermen: getallen tot 100 en de getallenlijn ----------
+  function toonGetalTik(stap) {
+    toonGetal(stap, {
+      opgave: '<div class="som klein"><span class="vak breed" id="vak"></span></div>',
+      zin: 'Tik het getal: ' + stap.n, lengte: 3,
+      uitleg: 'Luister goed. ' + stap.n + '.', eind: 'Dit is ' + stap.n + '.'
+    });
+  }
+  function toonGetalKies(stap) {
+    toonKeuze(stap, {
+      opties: stap.opties.map(function (x) { return { html: String(x), goed: x === stap.n }; }),
+      rij: 'woorden', knop: 'woord', groot: true, log: 'rekenen',
+      zin: 'Tik op het getal: ' + stap.n, luister: String(stap.n), foutZin: 'Luister goed. ' + stap.n + '.', goedZin: ''
+    });
+  }
+  function toonLijn(stap) {
+    toonGetal(stap, {
+      opgave: getallenlijn(stap.max, stap.n) + '<div class="som klein"><span class="vak" id="vak"></span></div>',
+      zin: 'Bij welk getal staat de pijl?',
+      uitleg: 'Zoek een getal dat je ziet staan. Tel dan de streepjes tot de pijl.',
+      eind: 'De pijl staat bij ' + stap.n + '.'
+    });
+  }
+  function toonLijnKies(stap) {
+    var opties = [];
+    for (var i = 0; i <= stap.max; i++) {
+      var vast = i % 5 === 0;
+      opties.push({ nr: i, html: '<span>' + (vast ? i : '') + '</span>', goed: i === stap.n, uit: vast, klasse: vast ? 'vast' : '' });
+    }
+    toonKeuze(stap, {
+      boven: '<div class="kernwoord">' + stap.n + '</div>',
+      opties: opties, rij: 'lijn' + (stap.max > 10 ? ' lang' : ''), knop: 'punt', log: 'rekenen',
+      zin: 'Waar staat ' + stap.n + '? Tik op het goede bolletje.', luister: 'Waar staat ' + stap.n + '?',
+      foutZin: 'Zoek een getal dat je ziet staan. Tel dan de bolletjes.',
+      goedZin: 'Hier staat ' + stap.n + '.',
+      bijGoed: function (o) { $('.punt[data-i="' + o.nr + '"] span').textContent = o.nr; }
+    });
+  }
+
   // ---------- scherm: een van de antwoorden aantikken ----------
   // c: boven (html), opties [{html, goed}], rij (klasse van de rij), knop (klasse van de knoppen), zin, luister,
   //    foutZin, goedZin, log, groot (grote luisterknop), bijGoed (functie met het goede antwoord)
+  //    een optie met uit: true staat er wel, maar is niet aan te tikken
   function toonKeuze(stap, c) {
     toon(kop() + '<main class="opgave">' +
       '<button class="luister' + (c.groot ? ' groot' : '') + '" id="luister" aria-label="Luister">&#128266;</button>' +
       (c.boven || '') +
-      '<div class="' + c.rij + '">' + c.opties.map(function (o, i) { return '<button class="' + c.knop + '" data-i="' + i + '">' + o.html + '</button>'; }).join('') + '</div>' +
+      '<div class="' + c.rij + '">' + c.opties.map(function (o, i) { return '<button class="' + c.knop + (o.klasse ? ' ' + o.klasse : '') + '" data-i="' + i + '"' + (o.uit ? ' disabled' : '') + '>' + o.html + '</button>'; }).join('') + '</div>' +
       '</main>');
     koppelStop();
     var begin = Date.now(), pogingen = 0, klaarMet = false;
@@ -919,6 +1012,8 @@
     if (d[0] === 's') return d[1] + ' = ' + d[2] + ' + ?';
     if (d[0] === 'k') return rest + ' uur (klok)';
     if (d[0] === 'g') return rest + ' euro (geld)';
+    if (d[0] === 'n') return rest + ' (getal lezen)';
+    if (d[0] === 'l') return rest + ' (getallenlijn)';
     if (d[0] === 'sp') return rest + ' (spelling)';
     if (d[0] === 'd') return rest + ' (dier)';
     if (d[0] === 'rj') return rest + ' (rijmen)';
@@ -960,7 +1055,9 @@
       keuzes(['Tot 5', 'Tot 10', 'Tot 20, niet over het tiental', 'Tot 20, over het tiental'], staat.rekenNiveau) + '</select></label>' +
       '<label class="vink"><input type="checkbox" id="auto"' + (staat.rekenAuto ? ' checked' : '') + '> Vanzelf een niveau omhoog bij 17 van de laatste 20 goed</label>' +
       '<label class="vink"><input type="checkbox" id="metklok"' + (staat.onderdelen.klok ? ' checked' : '') + '> Klok met hele uren</label>' +
-      '<label class="vink"><input type="checkbox" id="metgeld"' + (staat.onderdelen.geld ? ' checked' : '') + '> Geld (munten van 1 en 2 euro, biljetten van 5 en 10 euro)</label></section>' +
+      '<label class="vink"><input type="checkbox" id="metgeld"' + (staat.onderdelen.geld ? ' checked' : '') + '> Geld (munten van 1 en 2 euro, biljetten van 5 en 10 euro)</label>' +
+      '<label class="vink"><input type="checkbox" id="metgetallen"' + (staat.onderdelen.getallen ? ' checked' : '') + '> Getallen lezen (tot 20 op het eerste niveau, tot 50 op het tweede, daarna tot 100)</label>' +
+      '<label class="vink"><input type="checkbox" id="metlijn"' + (staat.onderdelen.lijn ? ' checked' : '') + '> Getallenlijn (tot 10 op het eerste niveau, daarna tot 20)</label></section>' +
 
       '<section><h3>Stem</h3>' + (lijst.length ?
         '<label>Stem <select id="stem">' + lijst.map(function (v) {
@@ -993,6 +1090,8 @@
     $('#auto').onchange = function () { staat.rekenAuto = this.checked; bewaar(); };
     $('#metklok').onchange = function () { staat.onderdelen.klok = this.checked; bewaar(); };
     $('#metgeld').onchange = function () { staat.onderdelen.geld = this.checked; bewaar(); };
+    $('#metgetallen').onchange = function () { staat.onderdelen.getallen = this.checked; bewaar(); };
+    $('#metlijn').onchange = function () { staat.onderdelen.lijn = this.checked; bewaar(); };
     if ($('#stem')) {
       $('#stem').onchange = function () { staat.stem = this.value; bewaar(); };
       $('#tempo').onchange = function () { staat.tempo = +this.value; bewaar(); };
@@ -1014,7 +1113,8 @@
   }
   window.LEERRONDJE = {
     telhulp: telhulp, sommen: sommen, klanken: klanken, bekendeWoorden: bekendeWoorden, buren: buren, rijmdeel: rijmdeel,
-    maakReeks: maakReeks, maakNietBij: maakNietBij, maakRondje: maakRondje, klok: klok, geldstuk: geldstuk, geldLos: geldLos, geldGretig: geldGretig, rondje: function () { return rondje; }
+    maakReeks: maakReeks, maakNietBij: maakNietBij, maakRondje: maakRondje, klok: klok, geldstuk: geldstuk, geldLos: geldLos, geldGretig: geldGretig, getalBuren: getalBuren, getallenlijn: getallenlijn,
+    staat: function () { return staat; }, rondje: function () { return rondje; }
   };
   thuis();
 })();

@@ -177,3 +177,20 @@ td { padding: .35rem .6rem .35rem 0; border-top: 1px solid var(--rand); vertical
 .geldknop { background: var(--wit); border: 3px solid var(--rand); border-radius: 1rem; padding: .6rem .8rem; box-shadow: var(--schaduw); min-height: 5.4rem; display: flex; align-items: center; }
 .geldknop:active { transform: translateY(3px); }
 .geldklaar { width: 5.4rem; height: 5.4rem; }
+
+/* getallen tot 100 */
+.vak.breed { min-width: 2.6em; }
+
+/* getallenlijn */
+.lijnplaat { width: min(92vw, 32rem); height: auto; display: block; }
+@media (orientation: landscape) and (min-width: 700px) { .lijnplaat { width: clamp(16rem, 46vw, 32rem); } }
+.lijn { position: relative; display: flex; align-items: flex-start; justify-content: center; width: min(100%, 34rem); }
+.lijn.lang { width: min(100%, 60rem); }
+.lijn::before { content: ''; position: absolute; left: 1%; right: 1%; top: 1.6rem; height: 4px; border-radius: 2px; background: #2b2440; }
+.punt { position: relative; flex: 1 1 0; min-width: 0; height: 5.6rem; padding: 0; border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: .35rem; font: inherit; font-size: clamp(1rem, 2.6vw, 1.7rem); font-weight: 700; color: #2b2440; -webkit-tap-highlight-color: transparent; }
+.punt::before { content: ''; box-sizing: border-box; width: min(2.3rem, 86%); aspect-ratio: 1; margin-top: .55rem; border-radius: 50%; background: var(--wit); border: 3px solid #2b2440; }
+.punt.vast::before { width: .5rem; height: 2.3rem; aspect-ratio: auto; border-radius: .25rem; border: 0; background: #2b2440; }
+.punt:disabled { color: #2b2440; opacity: 1; }
+.punt.goed::before { background: var(--groen); border-color: var(--groen); }
+.punt.fout::before { background: var(--rood); border-color: var(--rood); opacity: .45; }
+.punt.toon::before { background: var(--blauw); border-color: var(--blauw); }
