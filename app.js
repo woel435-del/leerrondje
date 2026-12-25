@@ -15,7 +15,7 @@
   function standaard() {
     var letters = {};
     ALLE_KLANKEN.forEach(function (k) { letters[k] = true; });
-    return { letters: letters, rekenNiveau: 1, rekenAuto: true, dierNiveau: 2, onderdelen: { klok: true, geld: true, getallen: true, lijn: true }, items: {}, log: [], dagen: {}, stem: '', tempo: 0.7 };
+    return { letters: letters, rekenNiveau: 1, rekenAuto: true, dierNiveau: 2, onderdelen: { klok: true, geld: true, getallen: true, lijn: true }, kasteel: { plek: { 10: 'kat' }, level: 1 }, items: {}, log: [], dagen: {}, stem: '', tempo: 0.7 };
   }
   function laad() {
     try {
@@ -958,16 +958,113 @@
     });
   }
 
+  // ---------- kasteel: de beloning om de opgaven heen ----------
+  // Elk afgerond rondje telt mee. Bij een nieuw level komt er iets bij om het kasteel en de tuin mee in te richten.
+  // Fouten kosten niets: alleen het afmaken van een rondje telt.
+  var SPULLEN = [   // id, plaatje, naam voor de stem; de plek in de lijst is het level waarop het vrijkomt
+    ['kat', '&#128049;', 'een kat'], ['tulp', '&#127799;', 'een tulp'], ['prinses', '&#128120;', 'een prinses'],
+    ['regenboog', '&#127752;', 'een regenboog'], ['eenhoorn', '&#129412;', 'een eenhoorn'], ['roos', '&#127801;', 'een roos'],
+    ['kroon', '&#128081;', 'een kroon'], ['poes', '&#128008;', 'een poes'], ['vlinder', '&#129419;', 'een vlinder'],
+    ['fee', '&#129498;', 'een fee'], ['zonnebloem', '&#127803;', 'een zonnebloem'], ['strik', '&#127872;', 'een strik'],
+    ['konijn', '&#128048;', 'een konijn'], ['ster', '&#127775;', 'een ster'], ['zwartekat', '&#128008;&#8205;&#11035;', 'een zwarte kat'],
+    ['bloesem', '&#127800;', 'een bloem'], ['zwaan', '&#129442;', 'een zwaan'], ['diamant', '&#128142;', 'een diamant'],
+    ['draaimolen', '&#127904;', 'een draaimolen'], ['maan', '&#127769;', 'een maan'], ['paddenstoel', '&#127812;', 'een paddenstoel'],
+    ['toverstaf', '&#129668;', 'een toverstaf'], ['taart', '&#127874;', 'een taart'], ['duif', '&#128330;&#65039;', 'een duif']
+  ];
+  // zoveel rondjes zijn er in totaal nodig voor level 1, 2, 3 enzovoort: eerst snel, daarna rustiger
+  var LEVEL_BIJ = [0, 1, 2, 3, 5, 7, 9, 11, 13, 16, 19, 22, 25, 28, 31, 35, 39, 43, 47, 51, 56, 61, 66, 71];
+  // plekken op de plaat in procenten: lucht, torens, tuin
+  var PLEKKEN = [[10, 14], [30, 9], [70, 9], [90, 14], [35, 54], [50, 39], [65, 54], [9, 62], [19, 84], [35, 89], [50, 86], [65, 89], [81, 84], [91, 62]];
+  var KASTEEL_SVG = '<svg viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true">' +
+    '<g fill="#fff" opacity=".9"><ellipse cx="58" cy="52" rx="24" ry="8"/><ellipse cx="74" cy="46" rx="16" ry="7"/><ellipse cx="240" cy="56" rx="24" ry="8"/><ellipse cx="226" cy="50" rx="15" ry="7"/></g>' +
+    '<path d="M0 122 Q75 100 150 116 T300 112 V200 H0 Z" fill="#a5dd8a"/>' +
+    '<path d="M0 152 Q90 134 170 152 T300 148 V200 H0 Z" fill="#8fd174"/>' +
+    '<path d="M139 160 Q137 182 118 200 H182 Q163 182 161 160 Z" fill="#f6e6bf"/>' +
+    '<g fill="#f8c9df"><rect x="108" y="98" width="84" height="62"/><rect x="119" y="90" width="9" height="9"/><rect x="172" y="90" width="9" height="9"/></g>' +
+    '<g fill="#f4b6d3"><rect x="90" y="74" width="28" height="86"/><rect x="182" y="74" width="28" height="86"/></g>' +
+    '<rect x="134" y="62" width="32" height="40" fill="#fbdcea"/>' +
+    '<g fill="#ff7fb0"><path d="M104 44 V30 l10 4 -10 4 Z"/><path d="M196 44 V30 l10 4 -10 4 Z"/></g><path d="M150 28 V12 l12 4.5 -12 4.5 Z" fill="#ffb703"/>' +
+    '<g stroke="#7a4cc0" stroke-width="1.6"><path d="M104 44 V30 M196 44 V30 M150 28 V12"/></g>' +
+    '<g fill="#a678d8"><path d="M85 76 L104 42 L123 76 Z"/><path d="M177 76 L196 42 L215 76 Z"/></g><path d="M128 64 L150 26 L172 64 Z" fill="#8e5bd0"/>' +
+    '<path d="M139 160 V138 a11 11 0 0 1 22 0 V160 Z" fill="#8e5bd0"/><circle cx="156" cy="147" r="1.8" fill="#ffb703"/>' +
+    '<g fill="#fff3b0"><path d="M118 132 v-9 a5 5 0 0 1 10 0 v9 Z"/><path d="M172 132 v-9 a5 5 0 0 1 10 0 v9 Z"/><path d="M99 140 v-8 a5 5 0 0 1 10 0 v8 Z"/><path d="M191 140 v-8 a5 5 0 0 1 10 0 v8 Z"/></g>' +
+    '</svg>';
+  function rondjesTotaal() { return Object.keys(staat.dagen).reduce(function (som, d) { return som + staat.dagen[d]; }, 0); }
+  function levelNu() { var r = rondjesTotaal(), l = 0; while (l < LEVEL_BIJ.length && LEVEL_BIJ[l] <= r) l++; return l; }
+  function spul(id) { return SPULLEN.filter(function (x) { return x[0] === id; })[0]; }
+  function geplaatst(id) { return Object.keys(staat.kasteel.plek).some(function (p) { return staat.kasteel.plek[p] === id; }); }
+  function losseSpullen() { return SPULLEN.slice(0, levelNu()).filter(function (x) { return !geplaatst(x[0]); }); }
+  function kasteelPlaat(bewerk) {
+    var plekken = PLEKKEN.map(function (p, i) {
+      var x = spul(staat.kasteel.plek[i]), stijl = ' style="left:' + p[0] + '%;top:' + p[1] + '%"';
+      if (bewerk) return '<button class="plek' + (x ? '' : ' leeg') + '" data-p="' + i + '"' + stijl + ' aria-label="' + (x ? x[2] + ' weghalen' : 'lege plek') + '">' + (x ? x[1] : '') + '</button>';
+      return x ? '<span class="plek"' + stijl + '>' + x[1] + '</span>' : '';
+    }).join('');
+    return '<div class="scene' + (bewerk ? ' bewerk' : '') + '" id="scene">' + KASTEEL_SVG + plekken + '</div>';
+  }
+  // level, rondjes tot het volgende level als bolletjes, en wat er dan vrijkomt als schaduw met een slotje
+  function levelRij() {
+    var l = levelNu(), uit = '<div class="levelrij"><div class="levelbol" aria-label="Level ' + l + '"><small>level</small>' + l + '</div>';
+    if (l < SPULLEN.length) {
+      var nodig = LEVEL_BIJ[l] - LEVEL_BIJ[l - 1], gedaan = rondjesTotaal() - LEVEL_BIJ[l - 1], pips = '';
+      for (var i = 0; i < nodig; i++) pips += '<span class="pip' + (i < gedaan ? ' vol' : '') + '"></span>';
+      uit += '<div class="pips" aria-label="' + gedaan + ' van de ' + nodig + ' rondjes">' + pips + '</div>' +
+        '<div class="volgend" aria-label="Dit krijg je bij level ' + (l + 1) + '"><span class="silhouet">' + SPULLEN[l][1] + '</span><span class="slot">&#128274;</span></div>';
+    }
+    return uit + '</div>';
+  }
+  function inrichtKnop() {
+    var los = losseSpullen().length;
+    return '<button class="inricht" id="inricht" aria-label="Kasteel inrichten">&#127984;' + (los ? '<span class="teller">' + los + '</span>' : '') + '</button>';
+  }
+  // Inrichten: iets uit de bak kiezen en dan een plek aantikken. Iets op de plaat aantikken legt het terug in de bak.
+  function inrichtScherm() {
+    var gekozen = null;
+    function teken() {
+      var l = levelNu();
+      toon('<main class="inrichten"><div class="inrichtplaat">' + kasteelPlaat(true) + '</div>' +
+        '<div class="inrichtkant"><div class="bak" id="bak">' + SPULLEN.map(function (x, i) {
+          if (i >= l) return '<span class="ding dicht" aria-label="Komt bij level ' + (i + 1) + '"><span class="silhouet">' + x[1] + '</span><small>&#128274; ' + (i + 1) + '</small></span>';
+          if (geplaatst(x[0])) return '';
+          return '<button class="ding' + (gekozen === x[0] ? ' gekozen' : '') + '" data-id="' + x[0] + '" aria-label="' + x[2] + '">' + x[1] + '</button>';
+        }).join('') + '</div><button class="toets ok inrichtklaar" id="klaar" aria-label="Klaar">&#10003;</button></div></main>');
+      if (gekozen) $('#scene').classList.add('kies');
+      $('#klaar').onclick = thuis;
+      $$('.ding[data-id]').forEach(function (knop) {
+        knop.onclick = function () { var id = knop.getAttribute('data-id'); gekozen = gekozen === id ? null : id; teken(); };
+      });
+      $$('.plek').forEach(function (knop) {
+        knop.onclick = function () {
+          var p = knop.getAttribute('data-p');
+          if (gekozen) { staat.kasteel.plek[p] = gekozen; gekozen = null; piep(true); }   // wat er stond gaat terug in de bak
+          else if (staat.kasteel.plek[p]) delete staat.kasteel.plek[p];
+          else { spreek('Kies eerst iets uit de bak.'); return; }
+          bewaar(); teken();
+        };
+      });
+    }
+    teken();
+    spreek('Kies iets en zet het in je kasteel.');
+  }
+
   function klaar() {
     rondje = null;
     staat.dagen[vandaag()] = (staat.dagen[vandaag()] || 0) + 1;
+    var oud = staat.kasteel.level || 1, nu = levelNu();
+    staat.kasteel.level = nu;
     bewaar();
     checkRekenNiveau();
-    toon('<main class="klaar"><div class="grootster">' + ster(true) + '</div><h1>Klaar!</h1>' +
-      '<button class="start klein" id="thuis" aria-label="Verder">&#10003;</button></main>');
+    var nieuw = SPULLEN.slice(oud, nu);   // wat er door dit rondje is vrijgekomen
+    toon('<main class="klaar' + (nieuw.length ? ' metcadeau' : '') + '"><div class="grootster">' + ster(true) + '</div><h1>Klaar!</h1>' +
+      (nieuw.length ? '<div class="cadeau">' + nieuw.slice(-4).map(function (x) { return '<span>' + x[1] + '</span>'; }).join('') + '</div>' : '') +
+      levelRij() + '<div class="thuisknoppen">' + (nieuw.length ? inrichtKnop() : '') +
+      '<button class="start klein" id="thuis" aria-label="Verder">&#10003;</button></div></main>');
     piep(true);
-    spreek('Goed gedaan! Je rondje is klaar.');
+    if (!nieuw.length) spreek('Goed gedaan! Je rondje is klaar.');
+    else spreek('Goed gedaan! Je hebt level ' + nu + ' gehaald. Je krijgt ' +
+      (nieuw.length > 3 ? 'nieuwe dingen' : nieuw.map(function (x) { return x[2]; }).join(' en ')) + ' voor je kasteel.');
     $('#thuis').onclick = thuis;
+    if ($('#inricht')) $('#inricht').onclick = inrichtScherm;
   }
 
   // ---------- beginscherm ----------
@@ -983,11 +1080,16 @@
     return uit;
   }
   function thuis() {
-    toon('<main class="thuis"><button class="ouders" id="ouders">Ouders</button>' +
-      '<h1>Leerrondje</h1><div class="week">' + weekRij() + '</div>' +
-      '<button class="start" id="start" aria-label="Start">&#9654;</button></main>');
+    // wie al rondjes speelde voor het kasteel er was, begint op het level dat daarbij hoort
+    if (staat.kasteel.level !== levelNu()) { staat.kasteel.level = levelNu(); bewaar(); }
+    toon('<main class="thuis metkasteel"><button class="ouders" id="ouders">Ouders</button>' +
+      '<div class="thuisplaat" id="plaat">' + kasteelPlaat(false) + '</div>' +
+      '<div class="thuiskant"><h1>Leerrondje</h1>' + levelRij() + '<div class="week">' + weekRij() + '</div>' +
+      '<div class="thuisknoppen">' + inrichtKnop() + '<button class="start" id="start" aria-label="Start">&#9654;</button></div></div></main>');
     $('#start').onclick = startRondje;
     $('#ouders').onclick = poort;
+    $('#inricht').onclick = inrichtScherm;
+    $('#plaat').onclick = inrichtScherm;
   }
 
   // ---------- ouderdeel ----------
@@ -1117,7 +1219,7 @@
   }
   window.LEERRONDJE = {
     telhulp: telhulp, sommen: sommen, klanken: klanken, bekendeWoorden: bekendeWoorden, buren: buren, rijmdeel: rijmdeel,
-    maakReeks: maakReeks, maakNietBij: maakNietBij, maakRondje: maakRondje, klok: klok, geldstuk: geldstuk, geldLos: geldLos, geldGretig: geldGretig, getalBuren: getalBuren, getallenlijn: getallenlijn,
+    maakReeks: maakReeks, maakNietBij: maakNietBij, maakRondje: maakRondje, klok: klok, geldstuk: geldstuk, geldLos: geldLos, geldGretig: geldGretig, getalBuren: getalBuren, getallenlijn: getallenlijn, levelNu: levelNu, SPULLEN: SPULLEN, LEVEL_BIJ: LEVEL_BIJ, PLEKKEN: PLEKKEN,
     staat: function () { return staat; }, rondje: function () { return rondje; }
   };
   thuis();
