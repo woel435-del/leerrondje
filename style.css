@@ -555,3 +555,20 @@ td { padding: .35rem .6rem .35rem 0; border-top: 1px solid var(--rand); vertical
 @keyframes mee-dans { 0%, 85%, 100% { transform: none; } 20% { transform: translateY(-.3em) scaleX(.1); } 45% { transform: translateY(-.42em) scaleX(-1); } 70% { transform: translateY(-.3em) scaleX(.1); } }
 @keyframes mee-troost { 0%, 100% { transform: none; } 30% { transform: rotate(-7deg); } 65% { transform: rotate(5deg); } }
 .meevonk { position: absolute; left: 50%; top: 8%; width: 1em; height: 1em; font-size: .3em; margin-left: -.5em; animation: opspring 1s ease-out both; }
+
+/* versie 20: moeilijkheidsgraden */
+.graden { display: flex; flex-wrap: wrap; gap: .5rem; margin: .2rem 0 .7rem; }
+.ouder .graad { flex: 1 1 7.5rem; min-height: 3.2rem; font-size: 1.1rem; font-weight: 600; color: var(--zacht); }
+.ouder .graad.aan { background: var(--geel); border-color: #e39a00; color: var(--inkt); }
+.ouder ul.wat { margin: .2rem 0 .7rem; padding-left: 1.3rem; }
+.ouder ul.wat li { margin: .15rem 0; }
+.ouder .tip { background: #e2f0fc; border: 2px solid var(--blauw); border-radius: .7rem; padding: .5rem .8rem; font-weight: 600; }
+.ouder .klein { color: var(--zacht); font-size: .95rem; margin-bottom: 0; }
+/* drie lange woorden: twee naast elkaar, het derde in het midden eronder */
+.woorden.oneven .woord:last-child { grid-column: 1 / -1; justify-self: center; width: calc(50% - .5rem); }
+/* memory met 8 kaartjes (4 bij 2) en met 16 kaartjes (4 bij 4, vierkant, zo hoog als het scherm toelaat) */
+.memory.m8 { grid-template-rows: repeat(2, 1fr); height: calc(var(--b) * .5); }
+.memory.m16 { --b: min(100vw - 2rem, 32rem, 100vh - 8rem); grid-template-rows: repeat(4, 1fr); height: var(--b); }
+@supports (height: 100dvh) { .memory.m16 { --b: min(100vw - 2rem, 32rem, 100dvh - 8rem); } }
+/* heel lange dierennamen: iets kleinere letters, zodat het woord in de knop past */
+.woorden.lang .woord { font-size: clamp(1.7rem, 6.5vw, 2.6rem); letter-spacing: .03em; }

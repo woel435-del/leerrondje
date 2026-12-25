@@ -15,13 +15,16 @@
   function standaard() {
     var letters = {};
     ALLE_KLANKEN.forEach(function (k) { letters[k] = true; });
-    return { letters: letters, rekenNiveau: 1, rekenAuto: true, dierNiveau: 2, onderdelen: { klok: true, geld: true, getallen: true, lijn: true }, kasteel: { dingen: { kat: [50, 88] }, binnen: {}, vrij: ['kat'], kant: 'buiten', op: {}, draagt: [], level: 1 }, zacht: true, maatje: '', held: 'prinses', items: {}, log: [], dagen: {}, stem: '', tempo: 0.7 };
+    // Een nieuw kind begint op 'normaal'; de waarden hieronder horen daarbij (zie GRADEN).
+    return { letters: letters, graad: 'normaal', rekenNiveau: 2, rekenTop: 3, rekenAuto: true, dierNiveau: 2, taalGraad: 2, puzzelGraad: 2, onderdelen: { klok: true, geld: true, getallen: true, lijn: true }, kasteel: { dingen: { kat: [50, 88] }, binnen: {}, vrij: ['kat'], kant: 'buiten', op: {}, draagt: [], level: 1 }, zacht: true, maatje: '', held: 'prinses', items: {}, log: [], dagen: {}, stem: '', tempo: 0.7 };
   }
   function laad() {
     try {
       var s = JSON.parse(localStorage.getItem(OPSLAG));
       if (s && s.letters && s.items) {
         var d = standaard();
+        // Opslag van voor de moeilijkheidsgraden: alles blijft staan zoals het stond, als 'zelf instellen'.
+        if (s.graad === undefined) { s.graad = 'eigen'; s.rekenTop = 4; s.taalGraad = 2; s.puzzelGraad = 2; }
         Object.keys(d).forEach(function (k) { if (s[k] === undefined) s[k] = d[k]; });
         Object.keys(d.onderdelen).forEach(function (k) { if (s.onderdelen[k] === undefined) s.onderdelen[k] = d.onderdelen[k]; });
         ALLE_KLANKEN.forEach(function (k) { if (s.letters[k] === undefined) s.letters[k] = true; });
@@ -201,6 +204,7 @@
   function boek(soort, sleutel, goed, ms, niveau, hulp) {
     var snelFout = !goed && ms < SNEL_MS;
     staat.log.push({ d: vandaag(), o: soort, g: goed ? 1 : 0, s: snelFout ? 1 : 0, n: niveau || 0, h: hulp ? 1 : 0 });
+    staat.onthouden = null;   // er is geoefend: de instellingen van een eerder gekozen graad gelden niet meer
     if (sleutel) {
       var it = staat.items[sleutel] || { vak: 0, op: vandaag(), gezien: 0, fout: 0 };
       it.gezien++;
@@ -258,11 +262,14 @@
     var d = s.split('+');
     return gekozen.indexOf(d[1] + '+' + d[0]) < 0;
   }
+  var SOM_NIVEAU = {};
+  [1, 2, 3, 4].forEach(function (n) { sommen(n).forEach(function (s) { SOM_NIVEAU[s] = n; }); });
   function kiesSommen(aantal) {
     var nu = vandaag(), huidig = sommen(staat.rekenNiveau);
-    // sommen van een lager niveau die vandaag terug moeten komen
+    // Sommen van een lager niveau die vandaag terug moeten komen. Sommen van een hoger niveau blijven weg:
+    // wie een stap terug is gezet, krijgt de moeilijke sommen niet alsnog als herhaling.
     var lager = schud(Object.keys(staat.items).filter(function (k) {
-      return k.indexOf('r:') === 0 && staat.items[k].op <= nu && huidig.indexOf(k.slice(2)) < 0;
+      return k.indexOf('r:') === 0 && staat.items[k].op <= nu && SOM_NIVEAU[k.slice(2)] < staat.rekenNiveau;
     }).map(function (k) { return k.slice(2); })).slice(0, Math.floor(aantal / 2));
     var gekozen = lager.concat(kiesUit('r:', huidig, aantal - lager.length, magSom));
     return gekozen.map(function (s) {
@@ -271,12 +278,60 @@
       return { soort: 'som', sleutel: 'r:' + s, a: a, b: b, plus: plus, antwoord: plus ? a + b : a - b, niveau: staat.rekenNiveau };
     });
   }
+  // De sommen groeien vanzelf mee, maar niet verder dan de top van de gekozen moeilijkheid (staat.rekenTop).
   function checkRekenNiveau() {
-    if (!staat.rekenAuto || staat.rekenNiveau >= 4) return;
+    if (!staat.rekenAuto || staat.rekenNiveau >= (staat.rekenTop || 4)) return;
     var eigen = staat.log.filter(function (l) { return l.o === 'rekenen' && l.n === staat.rekenNiveau; }).slice(-20);
     if (eigen.length < 20) return;
     var goed = eigen.filter(function (l) { return l.g; }).length;
     if (goed >= 17) { staat.rekenNiveau++; bewaar(); }
+  }
+
+  // ---------- moeilijkheid: makkelijk, normaal of moeilijker ----------
+  // Ouders kiezen een graad; die zet alle onderdelen in een keer. Met 'eigen' stellen ze elk onderdeel zelf in.
+  // reken: [begin, top]. De sommen beginnen op 'begin' en groeien vanzelf door tot 'top', verder niet.
+  // taal: 1 = drie antwoorden en een extra letter bij spelling, 2 = vier antwoorden en twee extra letters,
+  //       3 = drie extra letters die op de goede lijken.
+  // puzzel: 1 = eenvoudige rijen en een memory met 8 kaartjes, 2 = 12 kaartjes, 3 = lastiger rijen en 16 kaartjes.
+  var GRAAD_RIJ = ['makkelijk', 'normaal', 'moeilijk'];
+  var GRADEN = {
+    makkelijk: { naam: 'Makkelijk', reken: [1, 2], dier: 1, taal: 1, puzzel: 1, onderdelen: { klok: false, geld: false, getallen: true, lijn: true } },
+    normaal: { naam: 'Normaal', reken: [2, 3], dier: 2, taal: 2, puzzel: 2, onderdelen: { klok: true, geld: true, getallen: true, lijn: true } },
+    moeilijk: { naam: 'Moeilijker', reken: [3, 4], dier: 3, taal: 3, puzzel: 3, onderdelen: { klok: true, geld: true, getallen: true, lijn: true } }
+  };
+  function zetGraad(g) {
+    var p = GRADEN[g];
+    staat.graad = p ? g : 'eigen';
+    if (!p) { staat.rekenTop = 4; return; }   // zelf instellen: alles blijft staan zoals het stond
+    staat.rekenNiveau = p.reken[0]; staat.rekenTop = p.reken[1]; staat.rekenAuto = true;
+    staat.dierNiveau = p.dier; staat.taalGraad = p.taal; staat.puzzelGraad = p.puzzel;
+    Object.keys(p.onderdelen).forEach(function (k) { staat.onderdelen[k] = p.onderdelen[k]; });
+  }
+  // Rondkijken kost niets: wie in het ouderdeel een andere graad aantikt en terugkomt, krijgt alles terug zoals het stond
+  // (ook de eigen instellingen en hoe ver de sommen al gegroeid waren). Zodra er weer geoefend is, vervalt dat (zie boek).
+  var GRAAD_VELDEN = ['rekenNiveau', 'rekenTop', 'rekenAuto', 'dierNiveau', 'taalGraad', 'puzzelGraad', 'onderdelen'];
+  function kiesGraad(g) {
+    var bewaard = staat.onthouden || {}, nu = {};
+    GRAAD_VELDEN.forEach(function (k) { nu[k] = staat[k]; });
+    bewaard[staat.graad] = JSON.parse(JSON.stringify(nu));
+    zetGraad(g);
+    var terug = bewaard[staat.graad];
+    if (terug) GRAAD_VELDEN.forEach(function (k) { staat[k] = JSON.parse(JSON.stringify(terug[k])); });
+    staat.onthouden = bewaard;
+  }
+  function taalGraad() { return staat.taalGraad || 2; }
+  function puzzelGraad() { return staat.puzzelGraad || 2; }
+  // Seintje voor de ouders: gaat het op de top van de graad bijna foutloos, of lukt het begin niet, dan past een andere graad beter.
+  function graadTip() {
+    var nr = GRAAD_RIJ.indexOf(staat.graad);
+    if (nr < 0) return '';
+    var eigen = staat.log.filter(function (l) { return l.o === 'rekenen' && l.n === staat.rekenNiveau; }).slice(-20);
+    if (eigen.length < 20) return '';
+    var goed = eigen.filter(function (l) { return l.g; }).length;
+    var begin = 'Tip: van de laatste 20 sommen waren er ' + goed + ' goed. ';
+    if (goed >= 17 && nr < 2 && staat.rekenNiveau >= GRADEN[staat.graad].reken[1]) return begin + 'Tijd voor ' + GRADEN[GRAAD_RIJ[nr + 1]].naam + '?';
+    if (goed <= 9 && nr > 0 && staat.rekenNiveau <= GRADEN[staat.graad].reken[0]) return begin + 'Misschien past ' + GRADEN[GRAAD_RIJ[nr - 1]].naam + ' nu beter.';
+    return '';
   }
 
   // ---------- rekenen: splitsen en hoeveelheden ----------
@@ -453,25 +508,41 @@
   function kiesWoorden(aantal, gebruikt) {
     var bekend = bekendeWoorden();
     if (bekend.length < 4) return [];
+    // makkelijk: drie woorden, waarvan hooguit een bijna hetzelfde klinkt; anders vier, met zo veel mogelijk woorden die erop lijken
+    var keuzes = taalGraad() <= 1 ? 3 : 4;
     return markeer(gebruikt, kiesUit('w:', bekend.filter(nietGebruikt(gebruikt)), aantal)).map(function (doel) {
-      var opties = [doel].concat(schud(buren(doel, bekend)).slice(0, 3));
+      var opties = [doel].concat(schud(buren(doel, bekend)).slice(0, keuzes === 3 ? 1 : 3));
       var vul = schud(bekend.filter(function (w) {
         return WOORD_KLANKEN[w].length === WOORD_KLANKEN[doel].length;
       }).concat(bekend));
-      for (var j = 0; j < vul.length && opties.length < 4; j++) {
+      for (var j = 0; j < vul.length && opties.length < keuzes; j++) {
         if (opties.indexOf(vul[j]) < 0) opties.push(vul[j]);
       }
       return { soort: 'woord', sleutel: 'w:' + doel, doel: doel, opties: schud(opties) };
     });
   }
   // spelling: de app zegt een woord, het kind legt het met lettertegels
+  // Letters die op elkaar lijken maar anders klinken. Paren die hetzelfde klinken (ei en ij, ou en au, g en ch)
+  // staan er bewust niet in: die kan een kind in groep 3 niet op het gehoor uit elkaar houden.
+  var LIJKT = {
+    a: ['aa'], aa: ['a'], e: ['ee'], ee: ['e'], o: ['oo'], oo: ['o', 'oe'], oe: ['oo'], u: ['uu'], uu: ['u', 'eu'],
+    i: ['ie'], ie: ['i'], ui: ['eu'], eu: ['ui', 'uu'], b: ['d'], d: ['b'], m: ['n'], n: ['m'], v: ['w'], w: ['v']
+  };
   function kiesSpelling(aantal, gebruikt) {
     var bekend = bekendeWoorden().filter(function (w) { return WOORD_KLANKEN[w].length <= 4; });
     var aan = ALLE_KLANKEN.filter(function (k) { return staat.letters[k]; });
     if (bekend.length < 4 || aan.length < 5) return [];
+    var graad = taalGraad();
     return markeer(gebruikt, kiesUit('sp:', bekend.filter(nietGebruikt(gebruikt)), aantal)).map(function (doel) {
       var k = WOORD_KLANKEN[doel];
-      var extra = schud(aan.filter(function (x) { return k.indexOf(x) < 0; })).slice(0, 2);
+      var over = aan.filter(function (x) { return k.indexOf(x) < 0; }), extra = [];
+      if (graad >= 3) {
+        // moeilijker: eerst letters die op een letter van het woord lijken
+        var lijkt = [];
+        k.forEach(function (kl) { (LIJKT[kl] || []).forEach(function (x) { if (over.indexOf(x) >= 0 && lijkt.indexOf(x) < 0) lijkt.push(x); }); });
+        extra = schud(lijkt).slice(0, graad);
+      }
+      schud(over).forEach(function (x) { if (extra.length < graad && extra.indexOf(x) < 0) extra.push(x); });
       return { soort: 'spelling', sleutel: 'sp:' + doel, doel: doel, klanken: k, tegels: schud(k.concat(extra)) };
     });
   }
@@ -504,11 +575,12 @@
     var bekend = bekendeDieren();
     if (bekend.length < 4) return [];
     var plaatje = DIER_PLAATJES;   // eigen tekeningen uit dieren.js
+    var erbij = taalGraad() <= 1 ? 2 : 3;   // makkelijk: drie dieren om uit te kiezen, anders vier
     return kiesUit('d:', bekend.map(function (d) { return d[0]; }), aantal).map(function (doel, nr) {
       var anderen = [];
       schud(bekend.map(function (d) { return d[0]; })).forEach(function (n) {
         // geen dieren die op het doel of op elkaar lijken
-        if (anderen.length < 3 && n !== doel && [doel].concat(anderen).every(function (x) { return magSamen(n, x); })) anderen.push(n);
+        if (anderen.length < erbij && n !== doel && [doel].concat(anderen).every(function (x) { return magSamen(n, x); })) anderen.push(n);
       });
       return {
         // om en om: plaatje zien en het woord zoeken, of het woord lezen en het plaatje zoeken
@@ -534,15 +606,20 @@
   }
   function losseFiguren(aantal) {
     var vormen = schud(Object.keys(VORMEN)), kleuren = schud(Object.keys(KLEUREN)), uit = [];
-    for (var i = 0; i < aantal; i++) uit.push({ vorm: vormen[i % vormen.length], kleur: kleuren[i % kleuren.length] });
+    // na zes figuren komen dezelfde vormen terug in een andere kleur, zodat er nooit twee gelijke tussen zitten
+    for (var i = 0; i < aantal; i++) uit.push({ vorm: vormen[i % vormen.length], kleur: kleuren[(i + Math.floor(i / vormen.length)) % kleuren.length] });
     return uit;
   }
   function zelfde(a, b) { return a.vorm === b.vorm && a.kleur === b.kleur; }
 
   // ---------- puzzels ----------
   function maakReeks() {
+    var graad = puzzelGraad();
     if (Math.random() < 0.6) {
-      var patroon = kies([[0, 1], [0, 1, 1], [0, 0, 1], [0, 1, 2], [0, 0, 1, 1]]);
+      // makkelijk: rijen van twee figuren; moeilijker: ook rijen van drie figuren waarin er een vaker voorkomt
+      var patroon = kies(graad <= 1 ? [[0, 1], [0, 1], [0, 1, 1], [0, 0, 1]] :
+        graad === 2 ? [[0, 1], [0, 1, 1], [0, 0, 1], [0, 1, 2], [0, 0, 1, 1]] :
+          [[0, 1, 1], [0, 0, 1], [0, 1, 2], [0, 0, 1, 1], [0, 1, 2, 1], [0, 0, 1, 2], [0, 1, 1, 2]]);
       var figs = losseFiguren(3);
       var lengte = patroon.length * 2 + Math.floor(Math.random() * patroon.length);
       var rij = [];
@@ -556,11 +633,16 @@
     }
     // Getallenrij. Meestal verder tellen met stappen van 1, tot 20, 50 of 100 naar het rekenniveau.
     // Terugtellen blijft onder de 10 of 20, sprongen van 2 komen pas vanaf niveau 3 en blijven onder de 20.
-    var stap = kies(staat.rekenNiveau >= 3 ? [1, 1, 1, 1, -1, 2] : [1, 1, 1, -1]);
-    var grens = stap === 1 ? getalMax() : (staat.rekenNiveau <= 1 ? 10 : 20);
+    // Makkelijk: alleen verder tellen. Moeilijker: vaker sprongen van 2, en vanaf niveau 3 ook sprongen van 5 (tot 50) en 10 (tot 100).
+    var stappen = staat.rekenNiveau >= 3 ? [1, 1, 1, 1, -1, 2] : [1, 1, 1, -1];
+    if (graad <= 1) stappen = [1];
+    if (graad >= 3) stappen = staat.rekenNiveau >= 3 ? [1, 1, -1, 2, 2, 5, 10] : [1, 1, -1, 2];
+    var stap = kies(stappen);
+    var grens = stap === 1 ? getalMax() : stap === 5 ? 50 : stap === 10 ? 100 : (staat.rekenNiveau <= 1 ? 10 : 20);
     var start, getallen = [], n;
     do {
       start = Math.floor(Math.random() * (grens + 1));
+      if (stap >= 5) start -= start % stap;   // sprongen van 5 en 10 beginnen op een rond getal
       n = start + stap * 4;
     } while (n < 0 || n > grens);
     for (var g = 0; g < 4; g++) getallen.push(start + stap * g);
@@ -577,13 +659,18 @@
     };
   }
   // Wat hoort er niet bij: drie figuren hebben dezelfde vorm of dezelfde kleur, een wijkt af.
+  // Makkelijk: drie precies dezelfde figuren en een heel andere.
+  // Moeilijker: de afwijkende heeft de kleur (of de vorm) van een van de andere drie, dus alleen de vorm (of de kleur) verraadt hem.
   function maakNietBij() {
-    var opVorm = Math.random() < 0.5;
+    var opVorm = Math.random() < 0.5, graad = puzzelGraad(), zelfde3 = Math.floor(Math.random() * 3);
     var vormen = schud(Object.keys(VORMEN)), kleuren = schud(Object.keys(KLEUREN)), figs = [];
     for (var i = 0; i < 3; i++) {
-      figs.push(opVorm ? { vorm: vormen[0], kleur: kleuren[i], goed: false } : { vorm: vormen[i], kleur: kleuren[0], goed: false });
+      if (graad <= 1) figs.push({ vorm: vormen[0], kleur: kleuren[0], goed: false });
+      else figs.push(opVorm ? { vorm: vormen[0], kleur: kleuren[i], goed: false } : { vorm: vormen[i], kleur: kleuren[0], goed: false });
     }
-    figs.push(opVorm ? { vorm: vormen[1], kleur: kleuren[3], goed: true } : { vorm: vormen[3], kleur: kleuren[1], goed: true });
+    if (graad <= 1) figs.push({ vorm: vormen[1], kleur: kleuren[1], goed: true });
+    else if (graad >= 3) figs.push(opVorm ? { vorm: vormen[1], kleur: kleuren[zelfde3], goed: true } : { vorm: vormen[zelfde3], kleur: kleuren[1], goed: true });
+    else figs.push(opVorm ? { vorm: vormen[1], kleur: kleuren[3], goed: true } : { vorm: vormen[3], kleur: kleuren[1], goed: true });
     return { soort: 'nietbij', opties: schud(figs).map(function (f) { return { html: figuur(f), goed: f.goed }; }) };
   }
 
@@ -1020,9 +1107,16 @@
   function woordKnoppen(woorden, doel) {
     return woorden.map(function (w) { return { html: w, goed: w === doel }; });
   }
+  // Drie woorden staan naast elkaar als ze kort zijn; lange woorden staan twee aan twee, met het derde in het midden eronder.
+  // Staat er een heel lang woord bij (eekhoorn, schildpad), dan worden de letters iets kleiner zodat het in de knop past.
+  function woordRij(woorden) {
+    var lang = woorden.some(function (w) { return w.length >= 8; }) ? ' lang' : '';
+    if (woorden.length !== 3) return 'woorden' + lang;
+    return woorden.every(function (w) { return w.length <= 6; }) ? 'woorden drie' : 'woorden oneven' + lang;
+  }
   function toonWoord(stap) {
     toonKeuze(stap, {
-      opties: woordKnoppen(stap.opties, stap.doel), rij: 'woorden', knop: 'woord', groot: true, log: 'woorden',
+      opties: woordKnoppen(stap.opties, stap.doel), rij: woordRij(stap.opties), knop: 'woord', groot: true, log: 'woorden',
       zin: 'Tik op: ' + stap.doel, luister: stap.doel, foutZin: stap.doel, goedZin: ''
     });
   }
@@ -1042,7 +1136,7 @@
       opties: stap.opties.map(function (o) {
         return { html: metPlaatje ? o.naam : '<span class="dier">' + o.plaatje + '</span>', goed: o.naam === stap.doel };
       }),
-      rij: metPlaatje ? 'woorden' : 'keuzes', knop: metPlaatje ? 'woord' : 'keuze', log: 'woorden',
+      rij: metPlaatje ? woordRij(stap.opties.map(function (o) { return o.naam; })) : 'keuzes', knop: metPlaatje ? 'woord' : 'keuze', log: 'woorden',
       zin: metPlaatje ? 'Welk dier is dit?' : 'Lees het woord. Welk dier is het?',
       goedZin: 'Dit is een ' + stap.doel + '.'
     });
@@ -1111,11 +1205,12 @@
 
   // ---------- scherm: memory ----------
   function toonMemory() {
-    var kaarten = [];
-    losseFiguren(6).forEach(function (f, i) { kaarten.push({ id: i, f: f }); kaarten.push({ id: i, f: f }); });
+    // makkelijk 8 kaartjes, normaal 12, moeilijker 16 (dan komen dezelfde vormen ook in een andere kleur voor)
+    var kaarten = [], paren = [4, 6, 8][puzzelGraad() - 1];
+    losseFiguren(paren).forEach(function (f, i) { kaarten.push({ id: i, f: f }); kaarten.push({ id: i, f: f }); });
     kaarten = schud(kaarten);
     toon(kop() + '<main class="opgave">' +
-      '<div class="memory">' + kaarten.map(function (k, i) {
+      '<div class="memory m' + kaarten.length + '">' + kaarten.map(function (k, i) {
         return '<button class="kaart" data-i="' + i + '"><span class="voor">' + figuur(k.f) + '</span></button>';
       }).join('') + '</div></main>');
     koppelStop();
@@ -1132,7 +1227,7 @@
           piep(true);
           open.forEach(function (k) { k.classList.add('klaar'); });
           open = []; gevonden++;
-          if (gevonden === 6) verder(1000);
+          if (gevonden === paren) verder(1000);
         } else {
           wacht = true;
           setTimeout(function () {
@@ -2313,18 +2408,48 @@
         return '<option value="' + (nr + 1) + '"' + (gekozen === nr + 1 ? ' selected' : '') + '>' + n + '</option>';
       }).join('');
     }
+    // Bovenaan de moeilijkheid: drie graden die alles in een keer zetten, of zelf instellen met de losse knoppen eronder.
+    var eigen = !GRADEN[staat.graad], tip = graadTip();
+    var WAT = {
+      makkelijk: ['Sommen tot 5. Gaat dat goed, dan vanzelf tot 10.', 'Begint met getallen tot 20 en de getallenlijn tot 10. Nog geen klok en geen geld.',
+        'Korte dierennamen, zoals kat en muis. Drie antwoorden om uit te kiezen.', 'Eenvoudige puzzels en een memory met 8 kaartjes.'],
+      normaal: ['Sommen tot 10. Gaat dat goed, dan vanzelf tot 20, nog niet over het tiental.', 'Klok, geld, getallen en de getallenlijn doen mee.',
+        'Ook dierennamen als hond en slang. Vier antwoorden om uit te kiezen.', 'Memory met 12 kaartjes.'],
+      moeilijk: ['Sommen tot 20. Gaat dat goed, dan vanzelf ook over het tiental.', 'Getallen tot 100. Tellen met sprongen van 2, 5 en 10.',
+        'Lange dierennamen, zoals olifant. Bij spelling liggen er letters bij die op elkaar lijken.', 'Lastiger puzzels en een memory met 16 kaartjes.']
+    };
+    var NU = ['tot 5', 'tot 10', 'tot 20, niet over het tiental', 'tot 20, ook over het tiental'];
+    var graadBlok = '<section><h3>Hoe moeilijk?</h3><div class="graden">' +
+      GRAAD_RIJ.concat(['eigen']).map(function (g) {
+        var aan = g === 'eigen' ? eigen : staat.graad === g;
+        return '<button class="graad' + (aan ? ' aan' : '') + '" data-g="' + g + '" aria-pressed="' + aan + '">' + (GRADEN[g] ? GRADEN[g].naam : 'Zelf instellen') + '</button>';
+      }).join('') + '</div>' +
+      (eigen ? '<p>Je stelt elk onderdeel hieronder zelf in.</p>' :
+        '<ul class="wat">' + WAT[staat.graad].map(function (r) { return '<li>' + r + '</li>'; }).join('') + '</ul>' +
+        '<p>De sommen staan nu op: <b>' + NU[staat.rekenNiveau - 1] + '</b>.</p>') +
+      (tip ? '<p class="tip">' + tip + '</p>' : '') +
+      '<p class="klein">Wisselen kan altijd. Het kasteel en alles wat is vrijgespeeld blijft staan.</p></section>';
     toon('<main class="ouder">' +
       '<div class="rij"><h2>Voor ouders</h2><button id="terug" class="hoofd">Klaar</button></div>' +
+      graadBlok +
 
-      '<section><h3>Letters die ze kent</h3><p>Vink aan wat op school behandeld is. De app gebruikt alleen woorden met deze letters. Nu ' +
+      '<section><h3>Letters die je kind kent</h3><p>Vink aan wat op school behandeld is. De app gebruikt alleen woorden met deze letters. Nu ' +
       '<b id="aantal">' + bekend + '</b> van de ' + WOORDEN.length + ' woorden en ' + bekendeDieren().length + ' van de ' + DIEREN.length + ' dieren beschikbaar.</p>' +
       '<div class="letters">' + ALLE_KLANKEN.map(function (k) {
         return '<button class="letter' + (staat.letters[k] ? ' aan' : '') + '" data-k="' + k + '">' + k + '</button>';
       }).join('') + '</div>' +
       '<div class="rij links"><button id="allesaan">Alles aan</button><button id="allesuit">Alles uit</button></div>' +
       (bekend < 4 ? '<p class="let">Minder dan 4 woorden beschikbaar. Het rondje bevat dan vooral sommen en puzzels.</p>' : '') +
-      '<label class="vink">Dieren <select id="dieren">' +
+      '</section>' +
+
+      (eigen ? '<section><h3>Lezen, spelling en puzzels</h3><label class="vink">Dieren <select id="dieren">' +
       keuzes(['Alleen korte woorden, zoals kat en muis', 'Ook woorden als hond en slang', 'Ook lange woorden, zoals olifant'], staat.dierNiveau) +
+      '</select></label>' +
+      '<label class="vink">Lezen en spelling <select id="taalgraad">' +
+      keuzes(['Makkelijk: drie antwoorden, een extra letter bij spelling', 'Normaal: vier antwoorden, twee extra letters', 'Moeilijker: drie extra letters die op elkaar lijken'], taalGraad()) +
+      '</select></label>' +
+      '<label class="vink">Puzzels en memory <select id="puzzelgraad">' +
+      keuzes(['Makkelijk: memory met 8 kaartjes', 'Normaal: memory met 12 kaartjes', 'Moeilijker: memory met 16 kaartjes'], puzzelGraad()) +
       '</select></label></section>' +
 
       '<section><h3>Rekenen</h3><label>Niveau <select id="niveau">' +
@@ -2333,7 +2458,7 @@
       '<label class="vink"><input type="checkbox" id="metklok"' + (staat.onderdelen.klok ? ' checked' : '') + '> Klok met hele uren</label>' +
       '<label class="vink"><input type="checkbox" id="metgeld"' + (staat.onderdelen.geld ? ' checked' : '') + '> Geld (munten van 1 en 2 euro, biljetten van 5 en 10 euro)</label>' +
       '<label class="vink"><input type="checkbox" id="metgetallen"' + (staat.onderdelen.getallen ? ' checked' : '') + '> Getallen lezen (tot 20 op het eerste niveau, tot 50 op het tweede, daarna tot 100)</label>' +
-      '<label class="vink"><input type="checkbox" id="metlijn"' + (staat.onderdelen.lijn ? ' checked' : '') + '> Getallenlijn (tot 10 op het eerste niveau, daarna tot 20)</label></section>' +
+      '<label class="vink"><input type="checkbox" id="metlijn"' + (staat.onderdelen.lijn ? ' checked' : '') + '> Getallenlijn (tot 10 op het eerste niveau, daarna tot 20)</label></section>' : '') +
 
       '<section><h3>Hoofdfiguur</h3><label>Wie hoort bij dit kind? <select id="held"><option value="prinses"' + (staat.held === 'prins' ? '' : ' selected') + '>Prinses</option><option value="prins"' + (staat.held === 'prins' ? ' selected' : '') + '>Prins</option></select></label></section>' +
 
@@ -2365,13 +2490,24 @@
     });
     $('#allesaan').onclick = function () { ALLE_KLANKEN.forEach(function (k) { staat.letters[k] = true; }); bewaar(); ouderScherm(); };
     $('#allesuit').onclick = function () { ALLE_KLANKEN.forEach(function (k) { staat.letters[k] = false; }); bewaar(); ouderScherm(); };
-    $('#dieren').onchange = function () { staat.dierNiveau = +this.value; bewaar(); ouderScherm(); };
-    $('#niveau').onchange = function () { staat.rekenNiveau = +this.value; bewaar(); };
-    $('#auto').onchange = function () { staat.rekenAuto = this.checked; bewaar(); };
-    $('#metklok').onchange = function () { staat.onderdelen.klok = this.checked; bewaar(); };
-    $('#metgeld').onchange = function () { staat.onderdelen.geld = this.checked; bewaar(); };
-    $('#metgetallen').onchange = function () { staat.onderdelen.getallen = this.checked; bewaar(); };
-    $('#metlijn').onchange = function () { staat.onderdelen.lijn = this.checked; bewaar(); };
+    $$('.graad').forEach(function (knop) {
+      knop.onclick = function () {
+        var g = knop.getAttribute('data-g');
+        if (g === staat.graad) return;   // nog een keer op dezelfde graad tikken zet de sommen niet terug naar het begin
+        kiesGraad(g); bewaar(); ouderScherm();
+      };
+    });
+    if (eigen) {
+      $('#dieren').onchange = function () { staat.dierNiveau = +this.value; bewaar(); ouderScherm(); };
+      $('#taalgraad').onchange = function () { staat.taalGraad = +this.value; bewaar(); };
+      $('#puzzelgraad').onchange = function () { staat.puzzelGraad = +this.value; bewaar(); };
+      $('#niveau').onchange = function () { staat.rekenNiveau = +this.value; bewaar(); };
+      $('#auto').onchange = function () { staat.rekenAuto = this.checked; bewaar(); };
+      $('#metklok').onchange = function () { staat.onderdelen.klok = this.checked; bewaar(); };
+      $('#metgeld').onchange = function () { staat.onderdelen.geld = this.checked; bewaar(); };
+      $('#metgetallen').onchange = function () { staat.onderdelen.getallen = this.checked; bewaar(); };
+      $('#metlijn').onchange = function () { staat.onderdelen.lijn = this.checked; bewaar(); };
+    }
     $('#held').onchange = function () { staat.held = this.value; zetHeld(); bewaar(); };
     if ($('#stem')) {
       $('#stem').onchange = function () { staat.stem = this.value; vasteStem = null; bewaar(); };
@@ -2384,7 +2520,9 @@
       if (!zeker) { zeker = true; this.textContent = 'Zeker weten? Tik nog een keer'; return; }
       var oud = staat;
       staat = standaard();
-      ['letters', 'stem', 'tempo', 'zacht', 'held', 'dierNiveau', 'onderdelen'].forEach(function (k) { staat[k] = oud[k]; });
+      // De instellingen blijven staan; de sommen beginnen weer onderaan de gekozen graad (bij zelf instellen op het eerste niveau).
+      ['letters', 'stem', 'tempo', 'zacht', 'held', 'dierNiveau', 'onderdelen', 'graad', 'rekenTop', 'rekenAuto', 'taalGraad', 'puzzelGraad'].forEach(function (k) { staat[k] = oud[k]; });
+      staat.rekenNiveau = GRADEN[staat.graad] ? GRADEN[staat.graad].reken[0] : 1;
       bewaar(); ouderScherm();
     };
   }
@@ -2396,6 +2534,7 @@
   window.addEventListener('resize', plaatsMeedoen);
   window.LEERRONDJE = {
     reageer: reageer, REACTIE: REACTIE, GELUID: GELUID, plaatsMeedoen: plaatsMeedoen, volgende: volgende,
+    GRADEN: GRADEN, zetGraad: zetGraad, kiesGraad: kiesGraad, boek: boek, graadTip: graadTip, kiesSommen: kiesSommen, checkRekenNiveau: checkRekenNiveau, ouderScherm: ouderScherm, laad: laad, standaard: standaard,
     telhulp: telhulp, sommen: sommen, klanken: klanken, bekendeWoorden: bekendeWoorden, buren: buren, rijmdeel: rijmdeel,
     maakReeks: maakReeks, maakNietBij: maakNietBij, maakRondje: maakRondje, klok: klok, geldstuk: geldstuk, geldLos: geldLos, geldGretig: geldGretig, getalBuren: getalBuren, getallenlijn: getallenlijn, kiesStem: kiesStem, klaar: klaar, maatje: maatje, levelNu: levelNu, SPULLEN: SPULLEN, LEVEL_BIJ: LEVEL_BIJ, PLEKKEN: PLEKKEN,
     staat: function () { return staat; }, rondje: function () { return rondje; }
