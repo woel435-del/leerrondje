@@ -76,10 +76,12 @@ h1 { font-size: clamp(2.4rem, 8vw, 4rem); margin: 0; letter-spacing: -.02em; }
 .keuze { width: clamp(5rem, 24vw, 7.5rem); aspect-ratio: 1; padding: 1rem; border-radius: 1.2rem; background: var(--wit); border: 3px solid var(--rand); box-shadow: var(--schaduw); display: flex; align-items: center; justify-content: center; }
 
 /* memory */
-.memory { display: grid; grid-template-columns: repeat(4, 1fr); gap: .8rem; width: min(100%, 32rem); }
-@media (orientation: landscape) and (max-height: 600px) { .memory { grid-template-columns: repeat(6, 1fr); width: min(100%, 46rem); } }
-.kaart { aspect-ratio: 1; border-radius: 1rem; background: var(--blauw); border: 3px solid #14609f; box-shadow: var(--schaduw); padding: 14%; display: flex; }
-.kaart .voor { visibility: hidden; width: 100%; height: 100%; }
+/* Breedte en hoogte liggen vast en volgen de schermhoogte: 4 bij 3 kaarten passen altijd op een scherm. */
+.memory { --b: min(100vw - 2rem, 32rem, (100vh - 8rem) * 4 / 3); display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr); gap: .8rem; width: var(--b); height: calc(var(--b) * .75); }
+@supports (height: 100dvh) { .memory { --b: min(100vw - 2rem, 32rem, (100dvh - 8rem) * 4 / 3); } }
+.kaart { position: relative; min-width: 0; min-height: 0; overflow: hidden; border-radius: 1rem; background: var(--blauw); border: 3px solid #14609f; box-shadow: var(--schaduw); padding: 0; }
+.kaart .voor { visibility: hidden; position: absolute; top: 14%; right: 14%; bottom: 14%; left: 14%; }
+.kaart .voor .fig { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
 .kaart.open { background: var(--wit); border-color: var(--rand); }
 .kaart.open .voor { visibility: visible; }
 .kaart.klaar { border-color: var(--groen); background: #dff5e6; }
@@ -108,3 +110,18 @@ td { padding: .35rem .6rem .35rem 0; border-top: 1px solid var(--rand); vertical
 .lastig { background: var(--achter); border: 1px solid var(--rand); border-radius: .5rem; padding: .2rem .55rem; font-variant-numeric: tabular-nums; }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* sommen: telhulp en indeling */
+.somscherm { gap: clamp(1rem, 3vh, 1.8rem); }
+.somlinks { display: flex; flex-direction: column; align-items: center; gap: clamp(.8rem, 2.5vh, 1.5rem); }
+.knoppen { display: flex; gap: 1rem; }
+.luister.aan { background: #e2f0fc; }
+.telhulp { width: min(100%, 22rem); min-height: 9.5rem; display: flex; align-items: center; justify-content: center; }
+.telhulp svg { width: 100%; height: auto; display: block; }
+.telhulp .handen { max-height: 11rem; }
+/* liggend scherm: som en telhulp links, cijferbord rechts, zodat alles op een scherm past */
+@media (orientation: landscape) and (min-width: 700px) {
+  .somscherm { flex-direction: row; gap: clamp(1.5rem, 5vw, 4rem); }
+  .somscherm .toetsen { width: min(42vw, 22rem); }
+  .somscherm .som { font-size: clamp(2.6rem, 7vw, 4.6rem); }
+}

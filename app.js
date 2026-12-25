@@ -15,7 +15,7 @@
   function standaard() {
     var letters = {};
     ALLE_KLANKEN.forEach(function (k) { letters[k] = true; });
-    return { letters: letters, rekenNiveau: 1, rekenAuto: true, items: {}, log: [], dagen: {}, stem: '' };
+    return { letters: letters, rekenNiveau: 1, rekenAuto: true, items: {}, log: [], dagen: {}, stem: '', tempo: 0.7 };
   }
   function laad() {
     try {
@@ -80,7 +80,7 @@
     try {
       clearTimeout(spreekTimer);
       var u = new SpeechSynthesisUtterance(tekst);
-      u.lang = 'nl-NL'; u.rate = 0.85;
+      u.lang = 'nl-NL'; u.rate = staat.tempo || 0.7;
       var lijst = stemmen();
       var stem = lijst.filter(function (v) { return v.name === staat.stem; })[0] || lijst[0];
       if (stem) { u.voice = stem; u.lang = stem.lang; }
@@ -98,9 +98,9 @@
   if (window.speechSynthesis) speechSynthesis.onvoiceschanged = function () { };
 
   // ---------- herhaling op het juiste moment ----------
-  function boek(soort, sleutel, goed, ms, niveau) {
+  function boek(soort, sleutel, goed, ms, niveau, hulp) {
     var snelFout = !goed && ms < SNEL_MS;
-    staat.log.push({ d: vandaag(), o: soort, g: goed ? 1 : 0, s: snelFout ? 1 : 0, n: niveau || 0 });
+    staat.log.push({ d: vandaag(), o: soort, g: goed ? 1 : 0, s: snelFout ? 1 : 0, n: niveau || 0, h: hulp ? 1 : 0 });
     if (sleutel) {
       var it = staat.items[sleutel] || { vak: 0, op: vandaag(), gezien: 0, fout: 0 };
       it.gezien++;
@@ -313,20 +313,74 @@
     $('#stop').onclick = function () { rondje = null; clearTimeout(spreekTimer); if (window.speechSynthesis) speechSynthesis.cancel(); thuis(); };
   }
 
+  // ---------- telhulp: vingers tot 10, bolletjes tot 20 ----------
+  var TEL = { a: '#1d7fd1', b: '#f77f00', weg: '#c9d3df', uit: '#ead9bd' };
+  function telStanden(stap, aantal) {
+    var st = [];
+    for (var i = 0; i < aantal; i++) {
+      if (stap.plus) st.push(i < stap.a ? 'a' : (i < stap.a + stap.b ? 'b' : 'uit'));
+      else st.push(i < stap.a - stap.b ? 'a' : (i < stap.a ? 'weg' : 'uit'));
+    }
+    return st;
+  }
+  function hand(st, gespiegeld) {
+    // st: pink, ringvinger, middelvinger, wijsvinger, duim
+    var hoogte = [40, 54, 60, 52], uit = '';
+    for (var i = 0; i < 4; i++) {
+      var op = st[i] !== 'uit', h = op ? hoogte[i] : 12, x = 20 + i * 21;
+      uit += '<rect x="' + x + '" y="' + (84 - h) + '" width="17" height="' + (h + 12) + '" rx="8.5" fill="' + TEL[st[i]] + '"/>';
+      if (st[i] === 'weg') uit += '<path d="M' + (x - 2) + ' ' + (88 - h) + ' L' + (x + 19) + ' 78" stroke="#e63946" stroke-width="5" stroke-linecap="round"/>';
+    }
+    var duimOp = st[4] !== 'uit';
+    uit += '<g transform="rotate(40 104 116)"><rect x="96" y="' + (duimOp ? 62 : 92) + '" width="17" height="' + (duimOp ? 58 : 28) + '" rx="8.5" fill="' + TEL[st[4]] + '"/>' +
+      (st[4] === 'weg' ? '<path d="M94 68 L115 104" stroke="#e63946" stroke-width="5" stroke-linecap="round"/>' : '') + '</g>';
+    uit += '<rect x="16" y="80" width="90" height="62" rx="22" fill="#f6d7a8" stroke="#d9b077" stroke-width="3"/>';
+    return '<g transform="' + (gespiegeld ? 'translate(300,0) scale(-1,1)' : 'translate(0,0)') + '">' + uit + '</g>';
+  }
+  function telhulp(stap) {
+    var grootste = stap.plus ? stap.a + stap.b : stap.a;
+    if (grootste <= 10) {
+      var st = telStanden(stap, 10);
+      return '<svg viewBox="0 0 300 150" class="handen" role="img" aria-label="Vingers om te tellen">' +
+        hand(st.slice(0, 5), false) + hand(st.slice(5).reverse(), true) + '</svg>';
+    }
+    var s = telStanden(stap, 20), uit = '';
+    for (var i = 0; i < 20; i++) {
+      var kolom = i % 10, x = 16 + kolom * 27 + (kolom >= 5 ? 14 : 0), y = 18 + Math.floor(i / 10) * 32;
+      uit += '<circle cx="' + x + '" cy="' + y + '" r="11" fill="' + (s[i] === 'uit' ? '#fff' : TEL[s[i]]) + '" stroke="' + (s[i] === 'uit' ? '#d9cdb2' : 'none') + '" stroke-width="2.5"/>';
+      if (s[i] === 'weg') uit += '<path d="M' + (x - 9) + ' ' + (y + 9) + ' L' + (x + 9) + ' ' + (y - 9) + '" stroke="#e63946" stroke-width="4" stroke-linecap="round"/>';
+    }
+    return '<svg viewBox="0 0 290 68" class="rek" role="img" aria-label="Bolletjes om te tellen">' + uit + '</svg>';
+  }
+  function telUitleg(stap) {
+    var dingen = (stap.plus ? stap.a + stap.b : stap.a) <= 10 ? 'vingers' : 'bolletjes';
+    return stap.plus
+      ? 'Kijk goed. ' + stap.a + ' plus ' + stap.b + '. Tel alle ' + dingen + '.'
+      : 'Kijk goed. ' + stap.a + ' min ' + stap.b + (stap.b === 1 ? '. Er gaat er 1 weg. Tel de ' : '. Er gaan er ' + stap.b + ' weg. Tel de ') + dingen + ' die over zijn.';
+  }
+
   function toonSom(stap) {
     var zin = stap.a + (stap.plus ? ' plus ' : ' min ') + stap.b;
     var teken = stap.plus ? '+' : '&minus;';
     var toetsen = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return '<button class="toets" data-t="' + n + '">' + n + '</button>'; }).join('');
-    toon(kop() + '<main class="opgave">' +
-      '<button class="luister" id="luister" aria-label="Luister">&#128266;</button>' +
+    toon(kop() + '<main class="opgave somscherm"><div class="somlinks">' +
+      '<div class="knoppen"><button class="luister" id="luister" aria-label="Luister">&#128266;</button>' +
+      '<button class="luister" id="hulp" aria-label="Hulp bij tellen">&#9995;</button></div>' +
       '<div class="som"><span>' + stap.a + '</span><span>' + teken + '</span><span>' + stap.b + '</span><span>=</span><span class="vak" id="vak"></span></div>' +
+      '<div class="telhulp" id="telhulp"></div></div>' +
       '<div class="toetsen">' + toetsen +
       '<button class="toets wis" data-t="wis" aria-label="Wissen">&#9003;</button><button class="toets" data-t="0">0</button><button class="toets ok" data-t="ok" aria-label="Klaar">&#10003;</button></div>' +
       '</main>');
     koppelStop();
-    var invoer = '', begin = Date.now(), pogingen = 0, klaarMet = false;
+    var invoer = '', begin = Date.now(), pogingen = 0, klaarMet = false, hulpGebruikt = false;
     var vak = $('#vak');
+    function toonHulp() { $('#telhulp').innerHTML = telhulp(stap); $('#hulp').classList.add('aan'); }
     $('#luister').onclick = function () { spreek(zin); };
+    $('#hulp').onclick = function () {
+      if (klaarMet) return;
+      if (pogingen === 0) hulpGebruikt = true;
+      toonHulp(); spreek(telUitleg(stap));
+    };
     spreek(zin);
     $$('.toets').forEach(function (knop) {
       knop.onclick = function () {
@@ -339,16 +393,26 @@
       };
     });
     function controleer() {
-      var goed = +invoer === stap.antwoord;
+      var goed = +invoer === stap.antwoord, gegeven = invoer;
       pogingen++;
       if (pogingen === 1 && !stap.herhaling) {
-        boek('rekenen', stap.sleutel, goed, Date.now() - begin, stap.niveau);
+        boek('rekenen', stap.sleutel, goed, Date.now() - begin, stap.niveau, hulpGebruikt);
         if (!goed) nogEens(stap);
       }
       piep(goed);
       if (goed) { klaarMet = true; vak.className = 'vak goed'; verder(); }
-      else if (pogingen < 2) { vak.className = 'vak fout'; invoer = ''; setTimeout(function () { if (!klaarMet) { vak.textContent = ''; vak.className = 'vak'; } }, 700); }
-      else { klaarMet = true; vak.textContent = stap.antwoord; vak.className = 'vak toon'; spreek(zin + ' is ' + stap.antwoord); verder(2600); }
+      else if (pogingen < 2) {
+        // Eerste fout: uitleg met vingers of bolletjes, daarna mag ze het nog een keer proberen.
+        vak.className = 'vak fout'; invoer = '';
+        toonHulp();
+        spreek(gegeven + ' is niet goed. ' + telUitleg(stap));
+        setTimeout(function () { if (!klaarMet && invoer === '') { vak.textContent = ''; vak.className = 'vak'; } }, 900);
+      } else {
+        klaarMet = true; vak.textContent = stap.antwoord; vak.className = 'vak toon';
+        toonHulp();
+        spreek(zin + ' is ' + stap.antwoord + '.');
+        verder(4000);
+      }
     }
   }
 
@@ -488,7 +552,7 @@
   function telling(soort, dagen) {
     var vanaf = plusDagen(-dagen + 1);
     var r = staat.log.filter(function (l) { return l.o === soort && l.d >= vanaf; });
-    return { totaal: r.length, goed: r.filter(function (l) { return l.g; }).length, snel: r.filter(function (l) { return l.s; }).length };
+    return { totaal: r.length, goed: r.filter(function (l) { return l.g; }).length, snel: r.filter(function (l) { return l.s; }).length, hulp: r.filter(function (l) { return l.h; }).length };
   }
   function ouderScherm() {
     var bekend = bekendeWoorden().length;
@@ -498,7 +562,7 @@
     var regels = [['rekenen', 'Rekenen'], ['woorden', 'Woorden'], ['reeksen', 'Reeksen']].map(function (s) {
       var t = telling(s[0], 7);
       return '<tr><td>' + s[1] + '</td><td>' + (t.totaal ? t.goed + ' van ' + t.totaal + ' goed' : 'nog niet geoefend') + '</td><td>' +
-        (t.snel ? t.snel + ' keer snel en fout (mogelijk gegokt)' : '') + '</td></tr>';
+        [t.snel ? t.snel + ' keer snel en fout (mogelijk gegokt)' : '', t.hulp ? t.hulp + ' keer met de telhulp' : ''].filter(Boolean).join(', ') + '</td></tr>';
     }).join('');
     var lastig = Object.keys(staat.items).filter(function (k) { return staat.items[k].fout >= 2 && staat.items[k].vak <= 2; })
       .sort(function (x, y) { return staat.items[y].fout - staat.items[x].fout; }).slice(0, 12)
@@ -523,6 +587,9 @@
       '<section><h3>Stem</h3>' + (lijst.length ?
         '<label>Stem <select id="stem">' + lijst.map(function (v) {
           return '<option' + (v.name === staat.stem ? ' selected' : '') + '>' + v.name + '</option>';
+        }).join('') + '</select></label> <label>Tempo <select id="tempo">' +
+        [[0.55, 'Heel rustig'], [0.7, 'Rustig'], [0.85, 'Normaal'], [1, 'Vlot']].map(function (t) {
+          return '<option value="' + t[0] + '"' + ((staat.tempo || 0.7) === t[0] ? ' selected' : '') + '>' + t[1] + '</option>';
         }).join('') + '</select></label> <button id="test">Test</button>' :
         '<p class="let">Dit apparaat heeft geen Nederlandse stem. De woordopdrachten werken dan niet. Installeer een Nederlandse stem in de instellingen van het apparaat.</p>') +
       '</section>' +
@@ -547,6 +614,7 @@
     $('#auto').onchange = function () { staat.rekenAuto = this.checked; bewaar(); };
     if ($('#stem')) {
       $('#stem').onchange = function () { staat.stem = this.value; bewaar(); };
+      $('#tempo').onchange = function () { staat.tempo = +this.value; bewaar(); };
       $('#test').onclick = function () { staat.stem = $('#stem').value; bewaar(); spreek('Tik op: maan. 3 plus 4. 5 min 2.'); };
     }
     var zeker = false;
@@ -561,6 +629,6 @@
   if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
     navigator.serviceWorker.register('sw.js').catch(function () { });
   }
-  window.LEERRONDJE = { sommen: sommen, klanken: klanken, bekendeWoorden: bekendeWoorden, buren: buren, maakReeks: maakReeks };
+  window.LEERRONDJE = { telhulp: telhulp, sommen: sommen, klanken: klanken, bekendeWoorden: bekendeWoorden, buren: buren, maakReeks: maakReeks };
   thuis();
 })();
