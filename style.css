@@ -125,3 +125,32 @@ td { padding: .35rem .6rem .35rem 0; border-top: 1px solid var(--rand); vertical
   .somscherm .toetsen { width: min(42vw, 22rem); }
   .somscherm .som { font-size: clamp(2.6rem, 7vw, 4.6rem); }
 }
+
+/* splitsen */
+.splits { display: flex; flex-direction: column; align-items: center; font-size: clamp(2.6rem, 9vw, 4.4rem); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.splits .geheel { min-width: 1.9em; height: 1.4em; display: inline-flex; align-items: center; justify-content: center; background: var(--geel); border-radius: .25em; }
+.splits .takken { width: 4.2em; height: auto; display: block; stroke: var(--inkt); stroke-width: 4; stroke-linecap: round; fill: none; }
+.splits .delen { display: flex; gap: .5em; }
+.splits .deel { min-width: 1.9em; height: 1.4em; display: inline-flex; align-items: center; justify-content: center; background: var(--wit); border: 4px solid var(--rand); border-radius: .25em; }
+.som.klein { font-size: clamp(2.4rem, 8vw, 3.6rem); }
+
+/* woord of plaatje boven de antwoorden */
+.kernwoord { font-size: clamp(2.6rem, 10vw, 4.2rem); font-weight: 700; letter-spacing: .06em; background: var(--geel); border-radius: 1.2rem; padding: .3rem 1.6rem; }
+.dierplaat { font-size: clamp(5rem, 22vw, 8.5rem); line-height: 1.1; }
+.dier { font-size: clamp(2.6rem, 11vw, 4rem); line-height: 1; }
+.woorden.drie { grid-template-columns: repeat(3, 1fr); width: min(100%, 44rem); }
+.keuzes { flex-wrap: wrap; justify-content: center; }
+.keuze.toon { border-color: var(--blauw); background: #e2f0fc; }
+
+/* spelling met lettertegels */
+.vakjes { display: flex; gap: .6rem; }
+.vakje { min-width: 4.2rem; height: 5rem; padding: 0 .5rem; display: inline-flex; align-items: center; justify-content: center; font-size: clamp(2.2rem, 8vw, 3.2rem); font-weight: 600; background: var(--wit); border: 4px dashed #cbbd9c; border-radius: 1rem; }
+.vakje.goed { border: 4px solid var(--groen); background: #dff5e6; }
+.vakje.fout { border: 4px solid var(--rood); animation: schud .4s; }
+.vakje.toon { border: 4px solid var(--blauw); background: #e2f0fc; }
+.lettertegels { display: flex; flex-wrap: wrap; justify-content: center; gap: .7rem; max-width: 40rem; }
+.lettertegel { min-width: 4.2rem; height: 4.6rem; padding: 0 .8rem; border-radius: 1rem; background: var(--wit); border: 3px solid var(--rand); font-size: clamp(2rem, 7vw, 2.8rem); font-weight: 600; box-shadow: var(--schaduw); }
+.lettertegel:disabled { opacity: .25; box-shadow: none; }
+.lettertegel.wis { color: var(--zacht); font-size: 1.8rem; }
+.lettertegel:active { transform: translateY(3px); }
+@media (orientation: landscape) and (max-height: 700px) { .dierplaat { font-size: clamp(4rem, 16vh, 6rem); } }

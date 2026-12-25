@@ -60,3 +60,24 @@ var WOORDEN = [
   'schip', 'schat', 'schop', 'schep', 'schil', 'school', 'schaap', 'schoen', 'schuur', 'schaal', 'schaar',
   'schoot', 'schuim', 'schuif'
 ];
+
+// Dieren: woord, plaatje en moeilijkheid (1 = kort woord, 2 = met twee medeklinkers achter elkaar, 3 = lang woord).
+// Een dier doet alleen mee als alle letters ervan in het ouderdeel zijn aangevinkt.
+var DIEREN = [
+  ['kat', '\uD83D\uDC08', 1], ['vis', '\uD83D\uDC1F', 1], ['kip', '\uD83D\uDC14', 1], ['koe', '\uD83D\uDC04', 1],
+  ['muis', '\uD83D\uDC01', 1], ['geit', '\uD83D\uDC10', 1], ['aap', '\uD83D\uDC12', 1], ['uil', '\uD83E\uDD89', 1],
+  ['mug', '\uD83E\uDD9F', 1], ['bij', '\uD83D\uDC1D', 1], ['haan', '\uD83D\uDC13', 1], ['beer', '\uD83D\uDC3B', 1],
+  ['duif', '\uD83D\uDD4A\uFE0F', 1], ['vos', '\uD83E\uDD8A', 1], ['mier', '\uD83D\uDC1C', 1], ['haai', '\uD83E\uDD88', 1],
+  ['hond', '\uD83D\uDC15', 2], ['paard', '\uD83D\uDC0E', 2], ['eend', '\uD83E\uDD86', 2], ['slang', '\uD83D\uDC0D', 2],
+  ['spin', '\uD83D\uDD77\uFE0F', 2], ['krab', '\uD83E\uDD80', 2], ['slak', '\uD83D\uDC0C', 2], ['hert', '\uD83E\uDD8C', 2],
+  ['wolf', '\uD83D\uDC3A', 2], ['rups', '\uD83D\uDC1B', 2], ['schaap', '\uD83D\uDC11', 2], ['zwaan', '\uD83E\uDDA2', 2],
+  ['leeuw', '\uD83E\uDD81', 2], ['kreeft', '\uD83E\uDD9E', 2],
+  ['varken', '\uD83D\uDC16', 3], ['kikker', '\uD83D\uDC38', 3], ['tijger', '\uD83D\uDC05', 3], ['olifant', '\uD83D\uDC18', 3],
+  ['zebra', '\uD83E\uDD93', 3], ['giraf', '\uD83E\uDD92', 3], ['egel', '\uD83E\uDD94', 3], ['walvis', '\uD83D\uDC0B', 3],
+  ['dolfijn', '\uD83D\uDC2C', 3], ['vlinder', '\uD83E\uDD8B', 3], ['kameel', '\uD83D\uDC2A', 3], ['krokodil', '\uD83D\uDC0A', 3],
+  ['konijn', '\uD83D\uDC07', 3], ['papegaai', '\uD83E\uDD9C', 3], ['eekhoorn', '\uD83D\uDC3F\uFE0F', 3], ['lama', '\uD83E\uDD99', 3],
+  ['gorilla', '\uD83E\uDD8D', 3], ['flamingo', '\uD83E\uDDA9', 3], ['schildpad', '\uD83D\uDC22', 3], ['neushoorn', '\uD83E\uDD8F', 3],
+  ['nijlpaard', '\uD83E\uDD9B', 3], ['kangoeroe', '\uD83E\uDD98', 3]
+];
+// Dieren die op elkaar lijken komen niet samen in een opgave.
+var DIEREN_NIET_SAMEN = [['kip', 'haan'], ['tijger', 'leeuw'], ['paard', 'zebra'], ['geit', 'schaap']];

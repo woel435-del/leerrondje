@@ -3,9 +3,9 @@
   'use strict';
 
   var OPSLAG = 'leerrondje-v1';
-  var INTERVAL = [0, 1, 3, 7, 14, 30];          // dagen tot de volgende herhaling per vakje
-  var AANTAL = { som: 8, woord: 6, reeks: 4 };   // opbouw van een rondje, daarna memory
-  var SNEL_MS = 1500;                            // sneller fout dan dit telt als mogelijk gegokt
+  var INTERVAL = [0, 1, 3, 7, 14, 30];   // dagen tot de volgende herhaling per vakje
+  var SNEL_MS = 1500;                     // sneller fout dan dit telt als mogelijk gegokt
+  var MAX_HERHAAL = 4;                    // zo vaak komt een fout gemaakte opgave hooguit terug in een rondje
 
   var app = document.getElementById('app');
   var staat = laad();
@@ -15,7 +15,7 @@
   function standaard() {
     var letters = {};
     ALLE_KLANKEN.forEach(function (k) { letters[k] = true; });
-    return { letters: letters, rekenNiveau: 1, rekenAuto: true, items: {}, log: [], dagen: {}, stem: '', tempo: 0.7 };
+    return { letters: letters, rekenNiveau: 1, rekenAuto: true, dierNiveau: 2, items: {}, log: [], dagen: {}, stem: '', tempo: 0.7 };
   }
   function laad() {
     try {
@@ -75,8 +75,9 @@
     if (!window.speechSynthesis) return [];
     return speechSynthesis.getVoices().filter(function (v) { return /^nl/i.test(v.lang); });
   }
+  var spreekTimer = null, laatsteZin = null;
   function spreek(tekst) {
-    if (!window.speechSynthesis) return;
+    if (!window.speechSynthesis || !tekst) return;
     try {
       clearTimeout(spreekTimer);
       var u = new SpeechSynthesisUtterance(tekst);
@@ -94,7 +95,6 @@
       }
     } catch (e) { /* spraak niet beschikbaar */ }
   }
-  var spreekTimer = null, laatsteZin = null;
   if (window.speechSynthesis) speechSynthesis.onvoiceschanged = function () { };
 
   // ---------- herhaling op het juiste moment ----------
@@ -111,14 +111,23 @@
     }
     bewaar();
   }
-  function aanDeBeurt(voorvoegsel) {
-    var nu = vandaag();
-    return Object.keys(staat.items).filter(function (k) {
-      return k.indexOf(voorvoegsel) === 0 && staat.items[k].op <= nu;
-    });
+  // Kiest opgaven: eerst wat vandaag terug moet komen (hooguit de helft), dan wat nog nooit geweest is,
+  // dan wat het minst vaak geweest is. Zo komt niet steeds hetzelfde voorbij.
+  function kiesUit(voorvoegsel, kandidaten, aantal, mag) {
+    var nu = vandaag(), gekozen = [];
+    function neem(lijst, max) {
+      for (var i = 0; i < lijst.length && gekozen.length < max; i++) {
+        if (gekozen.indexOf(lijst[i]) < 0 && (!mag || mag(lijst[i], gekozen))) gekozen.push(lijst[i]);
+      }
+    }
+    function item(k) { return staat.items[voorvoegsel + k]; }
+    neem(schud(kandidaten.filter(function (k) { return item(k) && item(k).op <= nu; })), Math.ceil(aantal / 2));
+    neem(schud(kandidaten.filter(function (k) { return !item(k); })), aantal);
+    neem(schud(kandidaten).sort(function (a, b) { return (item(a) ? item(a).gezien : 0) - (item(b) ? item(b).gezien : 0); }), aantal);
+    return gekozen;
   }
 
-  // ---------- rekenen ----------
+  // ---------- rekenen: plus en min ----------
   // niveau 1: tot 5 - niveau 2: tot 10 - niveau 3: tot 20 zonder over het tiental - niveau 4: tot 20 over het tiental
   function sommen(niveau) {
     var uit = [], a, b;
@@ -143,17 +152,20 @@
     }
     return uit;
   }
+  function magSom(s, gekozen) {
+    // 2 + 3 en 3 + 2 niet in hetzelfde rondje
+    if (s.indexOf('+') < 0) return true;
+    var d = s.split('+');
+    return gekozen.indexOf(d[1] + '+' + d[0]) < 0;
+  }
   function kiesSommen(aantal) {
-    var gekozen = [];
-    var terug = schud(aanDeBeurt('r:')).slice(0, Math.ceil(aantal / 2)).map(function (k) { return k.slice(2); });
-    gekozen = gekozen.concat(terug);
-    var alle = schud(sommen(staat.rekenNiveau));
-    var nieuw = alle.filter(function (s) { return !staat.items['r:' + s]; });
-    var rest = nieuw.concat(alle);
-    for (var i = 0; i < rest.length && gekozen.length < aantal; i++) {
-      if (gekozen.indexOf(rest[i]) < 0) gekozen.push(rest[i]);
-    }
-    return schud(gekozen).map(function (s) {
+    var nu = vandaag(), huidig = sommen(staat.rekenNiveau);
+    // sommen van een lager niveau die vandaag terug moeten komen
+    var lager = schud(Object.keys(staat.items).filter(function (k) {
+      return k.indexOf('r:') === 0 && staat.items[k].op <= nu && huidig.indexOf(k.slice(2)) < 0;
+    }).map(function (k) { return k.slice(2); })).slice(0, Math.floor(aantal / 2));
+    var gekozen = lager.concat(kiesUit('r:', huidig, aantal - lager.length, magSom));
+    return gekozen.map(function (s) {
       var plus = s.indexOf('+') > 0, d = s.split(plus ? '+' : '-');
       var a = +d[0], b = +d[1];
       return { soort: 'som', sleutel: 'r:' + s, a: a, b: b, plus: plus, antwoord: plus ? a + b : a - b, niveau: staat.rekenNiveau };
@@ -165,6 +177,27 @@
     if (eigen.length < 20) return;
     var goed = eigen.filter(function (l) { return l.g; }).length;
     if (goed >= 17) { staat.rekenNiveau++; bewaar(); }
+  }
+
+  // ---------- rekenen: splitsen en hoeveelheden ----------
+  function splitsingen() {
+    var max = staat.rekenNiveau <= 1 ? 5 : 10, uit = [];
+    for (var n = 2; n <= max; n++) for (var p = 1; p < n; p++) uit.push(n + ':' + p);
+    return uit;
+  }
+  function kiesSplits(aantal) {
+    return kiesUit('s:', splitsingen(), aantal, function (k, gekozen) {
+      // niet twee keer hetzelfde getal splitsen in een rondje
+      return !gekozen.some(function (g) { return g.split(':')[0] === k.split(':')[0]; });
+    }).map(function (k) {
+      var d = k.split(':'), n = +d[0], p = +d[1];
+      return { soort: 'splits', sleutel: 's:' + k, totaal: n, deel: p, antwoord: n - p, links: Math.random() < 0.5 };
+    });
+  }
+  function kiesHoeveel(aantal) {
+    var max = staat.rekenNiveau <= 2 ? 10 : 20, getallen = [];
+    for (var n = (max === 10 ? 1 : 6); n <= max; n++) getallen.push(n);
+    return schud(getallen).slice(0, aantal).map(function (n) { return { soort: 'hoeveel', n: n, antwoord: n }; });
   }
 
   // ---------- woorden ----------
@@ -182,11 +215,10 @@
   }
   var WOORD_KLANKEN = {};
   WOORDEN.forEach(function (w) { WOORD_KLANKEN[w] = klanken(w); });
+  function kentLetters(lijst) { return lijst.every(function (k) { return staat.letters[k]; }); }
 
   function bekendeWoorden() {
-    return WOORDEN.filter(function (w) {
-      return WOORD_KLANKEN[w].every(function (k) { return staat.letters[k]; });
-    });
+    return WOORDEN.filter(function (w) { return kentLetters(WOORD_KLANKEN[w]); });
   }
   function buren(woord, lijst) {
     var kw = WOORD_KLANKEN[woord];
@@ -198,17 +230,14 @@
       return verschil === 1;
     });
   }
-  function kiesWoorden(aantal) {
+  function nietGebruikt(gebruikt) { return function (w) { return !gebruikt[w]; }; }
+  function markeer(gebruikt, woorden) { woorden.forEach(function (w) { gebruikt[w] = true; }); return woorden; }
+
+  // luisteren: de app zegt een woord, het kind tikt het aan
+  function kiesWoorden(aantal, gebruikt) {
     var bekend = bekendeWoorden();
     if (bekend.length < 4) return [];
-    var doelen = schud(aanDeBeurt('w:').map(function (k) { return k.slice(2); })
-      .filter(function (w) { return bekend.indexOf(w) >= 0; })).slice(0, Math.ceil(aantal / 2));
-    var nieuw = schud(bekend.filter(function (w) { return !staat.items['w:' + w]; }));
-    var rest = nieuw.concat(schud(bekend));
-    for (var i = 0; i < rest.length && doelen.length < aantal; i++) {
-      if (doelen.indexOf(rest[i]) < 0) doelen.push(rest[i]);
-    }
-    return schud(doelen).map(function (doel) {
+    return markeer(gebruikt, kiesUit('w:', bekend.filter(nietGebruikt(gebruikt)), aantal)).map(function (doel) {
       var opties = [doel].concat(schud(buren(doel, bekend)).slice(0, 3));
       var vul = schud(bekend.filter(function (w) {
         return WOORD_KLANKEN[w].length === WOORD_KLANKEN[doel].length;
@@ -217,6 +246,60 @@
         if (opties.indexOf(vul[j]) < 0) opties.push(vul[j]);
       }
       return { soort: 'woord', sleutel: 'w:' + doel, doel: doel, opties: schud(opties) };
+    });
+  }
+  // spelling: de app zegt een woord, het kind legt het met lettertegels
+  function kiesSpelling(aantal, gebruikt) {
+    var bekend = bekendeWoorden().filter(function (w) { return WOORD_KLANKEN[w].length <= 4; });
+    var aan = ALLE_KLANKEN.filter(function (k) { return staat.letters[k]; });
+    if (bekend.length < 4 || aan.length < 5) return [];
+    return markeer(gebruikt, kiesUit('sp:', bekend.filter(nietGebruikt(gebruikt)), aantal)).map(function (doel) {
+      var k = WOORD_KLANKEN[doel];
+      var extra = schud(aan.filter(function (x) { return k.indexOf(x) < 0; })).slice(0, 2);
+      return { soort: 'spelling', sleutel: 'sp:' + doel, doel: doel, klanken: k, tegels: schud(k.concat(extra)) };
+    });
+  }
+  // rijmen: welk woord rijmt op het gegeven woord
+  function rijmdeel(w) { var k = WOORD_KLANKEN[w]; return k.length >= 3 ? k.slice(-2).join('') : ''; }
+  function kiesRijm(aantal, gebruikt) {
+    var bekend = bekendeWoorden();
+    var metMaatje = bekend.filter(function (w) {
+      return rijmdeel(w) && bekend.some(function (x) { return x !== w && rijmdeel(x) === rijmdeel(w); });
+    });
+    if (metMaatje.length < 3) return [];
+    return markeer(gebruikt, kiesUit('rj:', metMaatje.filter(nietGebruikt(gebruikt)), aantal)).map(function (doel) {
+      var maatje = kies(bekend.filter(function (x) { return x !== doel && rijmdeel(x) === rijmdeel(doel); }));
+      var slot = WOORD_KLANKEN[doel].slice(-1)[0];
+      var anders = schud(bekend.filter(function (x) {
+        return rijmdeel(x) !== rijmdeel(doel) && WOORD_KLANKEN[x].slice(-1)[0] !== slot;
+      })).slice(0, 2);
+      return { soort: 'rijm', sleutel: 'rj:' + doel, doel: doel, maatje: maatje, opties: schud([maatje].concat(anders)) };
+    });
+  }
+
+  // ---------- dieren ----------
+  function bekendeDieren() {
+    return DIEREN.filter(function (d) { return d[2] <= staat.dierNiveau && kentLetters(klanken(d[0])); });
+  }
+  function magSamen(a, b) {
+    return !DIEREN_NIET_SAMEN.some(function (p) { return p.indexOf(a) >= 0 && p.indexOf(b) >= 0 && a !== b; });
+  }
+  function kiesDieren(aantal) {
+    var bekend = bekendeDieren();
+    if (bekend.length < 4) return [];
+    var plaatje = {}; bekend.forEach(function (d) { plaatje[d[0]] = d[1]; });
+    return kiesUit('d:', bekend.map(function (d) { return d[0]; }), aantal).map(function (doel, nr) {
+      var anderen = [];
+      schud(bekend.map(function (d) { return d[0]; })).forEach(function (n) {
+        // geen dieren die op het doel of op elkaar lijken
+        if (anderen.length < 3 && n !== doel && [doel].concat(anderen).every(function (x) { return magSamen(n, x); })) anderen.push(n);
+      });
+      return {
+        // om en om: plaatje zien en het woord zoeken, of het woord lezen en het plaatje zoeken
+        soort: (nr + (Math.random() < 0.5 ? 0 : 1)) % 2 ? 'dierwoord' : 'dier',
+        sleutel: 'd:' + doel, doel: doel, plaatje: plaatje[doel],
+        opties: schud([doel].concat(anderen)).map(function (n) { return { naam: n, plaatje: plaatje[n] }; })
+      };
     });
   }
 
@@ -240,7 +323,7 @@
   }
   function zelfde(a, b) { return a.vorm === b.vorm && a.kleur === b.kleur; }
 
-  // ---------- reeksen ----------
+  // ---------- puzzels ----------
   function maakReeks() {
     if (Math.random() < 0.6) {
       var patroon = kies([[0, 1], [0, 1, 1], [0, 0, 1], [0, 1, 2], [0, 0, 1, 1]]);
@@ -273,35 +356,55 @@
       })
     };
   }
+  // Wat hoort er niet bij: drie figuren hebben dezelfde vorm of dezelfde kleur, een wijkt af.
+  function maakNietBij() {
+    var opVorm = Math.random() < 0.5;
+    var vormen = schud(Object.keys(VORMEN)), kleuren = schud(Object.keys(KLEUREN)), figs = [];
+    for (var i = 0; i < 3; i++) {
+      figs.push(opVorm ? { vorm: vormen[0], kleur: kleuren[i], goed: false } : { vorm: vormen[i], kleur: kleuren[0], goed: false });
+    }
+    figs.push(opVorm ? { vorm: vormen[1], kleur: kleuren[3], goed: true } : { vorm: vormen[3], kleur: kleuren[1], goed: true });
+    return { soort: 'nietbij', opties: schud(figs).map(function (f) { return { html: figuur(f), goed: f.goed }; }) };
+  }
 
   // ---------- rondje ----------
+  function maakRondje() {
+    var gebruikt = {};
+    var taal = [].concat(kiesWoorden(2, gebruikt), kiesDieren(2), kiesSpelling(2, gebruikt), kiesRijm(1, gebruikt));
+    var tekort = Math.max(0, 7 - taal.length);   // te weinig letters aangevinkt: meer sommen
+    var rekenen = schud([].concat(kiesSommen(4 + tekort), kiesSplits(2), kiesHoeveel(2)));
+    taal = schud(taal);
+    var puzzels = schud([maakReeks(), maakReeks(), maakNietBij(), maakNietBij()]);
+    var r = Math.ceil(rekenen.length / 2), t = Math.ceil(taal.length / 2);
+    // afwisselen: rekenen, taal, rekenen, taal, puzzels en als afsluiter de memory
+    return rekenen.slice(0, r).concat(taal.slice(0, t), rekenen.slice(r), taal.slice(t), puzzels, [{ soort: 'memory' }]);
+  }
   function startRondje() {
     checkRekenNiveau();
-    var woorden = kiesWoorden(AANTAL.woord);
-    var extraSommen = woorden.length ? 0 : AANTAL.woord;   // te weinig letters aangevinkt: meer sommen
-    var rij = kiesSommen(AANTAL.som + extraSommen).concat(woorden);
-    for (var i = 0; i < AANTAL.reeks; i++) rij.push(maakReeks());
-    rij.push({ soort: 'memory' });
-    rondje = { rij: rij, nr: 0 };
+    rondje = { rij: maakRondje(), nr: 0 };
     volgende();
   }
   function volgende() {
     if (!rondje) return;
     if (rondje.nr >= rondje.rij.length) return klaar();
     var stap = rondje.rij[rondje.nr];
-    if (stap.soort === 'som') toonSom(stap);
-    else if (stap.soort === 'woord') toonWoord(stap);
-    else if (stap.soort === 'reeks') toonReeks(stap);
-    else toonMemory();
+    var schermen = {
+      som: toonSom, splits: toonSplits, hoeveel: toonHoeveel, woord: toonWoord, spelling: toonSpelling, rijm: toonRijm,
+      dier: toonDier, dierwoord: toonDier, reeks: toonReeks, nietbij: toonNietBij, memory: toonMemory
+    };
+    schermen[stap.soort](stap);
   }
   function verder(ms) {
     setTimeout(function () { if (rondje) { rondje.nr++; volgende(); } }, ms || 900);
   }
   function nogEens(stap) {
-    // Fout gemaakt: dezelfde opgave komt drie stappen later nog een keer, zonder opnieuw te tellen.
+    // Fout gemaakt: dezelfde opgave komt drie stappen later terug, net zo lang tot hij in een keer goed gaat.
+    // Alleen de eerste keer telt mee voor de voortgang.
+    var keer = (stap.keer || 0) + 1;
+    if (keer > MAX_HERHAAL) return;
     var kopie = {}; Object.keys(stap).forEach(function (k) { kopie[k] = stap[k]; });
-    kopie.herhaling = true;
-    var plek = Math.min(rondje.nr + 3, rondje.rij.length - 1);
+    kopie.herhaling = true; kopie.keer = keer;
+    var plek = Math.min(rondje.nr + 3, rondje.rij.length - 1);   // altijd voor de memory
     rondje.rij.splice(plek, 0, kopie);
   }
   function kop() {
@@ -337,9 +440,9 @@
     uit += '<rect x="16" y="80" width="90" height="62" rx="22" fill="#f6d7a8" stroke="#d9b077" stroke-width="3"/>';
     return '<g transform="' + (gespiegeld ? 'translate(300,0) scale(-1,1)' : 'translate(0,0)') + '">' + uit + '</g>';
   }
+  function metVingers(stap) { return (stap.plus ? stap.a + stap.b : stap.a) <= 10; }
   function telhulp(stap) {
-    var grootste = stap.plus ? stap.a + stap.b : stap.a;
-    if (grootste <= 10) {
+    if (metVingers(stap)) {
       var st = telStanden(stap, 10);
       return '<svg viewBox="0 0 300 150" class="handen" role="img" aria-label="Vingers om te tellen">' +
         hand(st.slice(0, 5), false) + hand(st.slice(5).reverse(), true) + '</svg>';
@@ -352,36 +455,30 @@
     }
     return '<svg viewBox="0 0 290 68" class="rek" role="img" aria-label="Bolletjes om te tellen">' + uit + '</svg>';
   }
-  function telUitleg(stap) {
-    var dingen = (stap.plus ? stap.a + stap.b : stap.a) <= 10 ? 'vingers' : 'bolletjes';
-    return stap.plus
-      ? 'Kijk goed. ' + stap.a + ' plus ' + stap.b + '. Tel alle ' + dingen + '.'
-      : 'Kijk goed. ' + stap.a + ' min ' + stap.b + (stap.b === 1 ? '. Er gaat er 1 weg. Tel de ' : '. Er gaan er ' + stap.b + ' weg. Tel de ') + dingen + ' die over zijn.';
-  }
+  function telDingen(stap) { return metVingers(stap) ? 'vingers' : 'bolletjes'; }
 
-  function toonSom(stap) {
-    var zin = stap.a + (stap.plus ? ' plus ' : ' min ') + stap.b;
-    var teken = stap.plus ? '+' : '&minus;';
+  // ---------- scherm: een getal intikken (sommen, splitsen, hoeveel zie je) ----------
+  // c: opgave (html met het antwoordvak #vak), zin, hulp (html of leeg), uitleg, eind, log, niveau, hulpAltijd
+  function toonGetal(stap, c) {
     var toetsen = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return '<button class="toets" data-t="' + n + '">' + n + '</button>'; }).join('');
     toon(kop() + '<main class="opgave somscherm"><div class="somlinks">' +
       '<div class="knoppen"><button class="luister" id="luister" aria-label="Luister">&#128266;</button>' +
-      '<button class="luister" id="hulp" aria-label="Hulp bij tellen">&#9995;</button></div>' +
-      '<div class="som"><span>' + stap.a + '</span><span>' + teken + '</span><span>' + stap.b + '</span><span>=</span><span class="vak" id="vak"></span></div>' +
-      '<div class="telhulp" id="telhulp"></div></div>' +
+      (c.hulp && !c.hulpAltijd ? '<button class="luister" id="hulp" aria-label="Hulp bij tellen">&#9995;</button>' : '') + '</div>' +
+      c.opgave + '<div class="telhulp" id="telhulp">' + (c.hulpAltijd ? c.hulp : '') + '</div></div>' +
       '<div class="toetsen">' + toetsen +
       '<button class="toets wis" data-t="wis" aria-label="Wissen">&#9003;</button><button class="toets" data-t="0">0</button><button class="toets ok" data-t="ok" aria-label="Klaar">&#10003;</button></div>' +
       '</main>');
     koppelStop();
     var invoer = '', begin = Date.now(), pogingen = 0, klaarMet = false, hulpGebruikt = false;
     var vak = $('#vak');
-    function toonHulp() { $('#telhulp').innerHTML = telhulp(stap); $('#hulp').classList.add('aan'); }
-    $('#luister').onclick = function () { spreek(zin); };
-    $('#hulp').onclick = function () {
+    function toonHulp() { if (!c.hulp || c.hulpAltijd) return; $('#telhulp').innerHTML = c.hulp; $('#hulp').classList.add('aan'); }
+    $('#luister').onclick = function () { spreek(c.zin); };
+    if ($('#hulp')) $('#hulp').onclick = function () {
       if (klaarMet) return;
       if (pogingen === 0) hulpGebruikt = true;
-      toonHulp(); spreek(telUitleg(stap));
+      toonHulp(); spreek(c.uitleg);
     };
-    spreek(zin);
+    spreek(c.zin);
     $$('.toets').forEach(function (knop) {
       knop.onclick = function () {
         if (klaarMet) return;
@@ -395,82 +492,195 @@
     function controleer() {
       var goed = +invoer === stap.antwoord, gegeven = invoer;
       pogingen++;
-      if (pogingen === 1 && !stap.herhaling) {
-        boek('rekenen', stap.sleutel, goed, Date.now() - begin, stap.niveau, hulpGebruikt);
+      if (pogingen === 1) {
+        if (!stap.herhaling) boek(c.log || 'rekenen', stap.sleutel, goed, Date.now() - begin, c.niveau, hulpGebruikt);
         if (!goed) nogEens(stap);
       }
       piep(goed);
       if (goed) { klaarMet = true; vak.className = 'vak goed'; verder(); }
       else if (pogingen < 2) {
-        // Eerste fout: uitleg met vingers of bolletjes, daarna mag ze het nog een keer proberen.
+        // Eerste fout: uitleg, daarna mag ze het nog een keer proberen.
         vak.className = 'vak fout'; invoer = '';
         toonHulp();
-        spreek(gegeven + ' is niet goed. ' + telUitleg(stap));
+        spreek(gegeven + ' is niet goed. ' + c.uitleg);
         setTimeout(function () { if (!klaarMet && invoer === '') { vak.textContent = ''; vak.className = 'vak'; } }, 900);
       } else {
         klaarMet = true; vak.textContent = stap.antwoord; vak.className = 'vak toon';
         toonHulp();
-        spreek(zin + ' is ' + stap.antwoord + '.');
+        spreek(c.eind);
         verder(4000);
       }
     }
   }
+  function toonSom(stap) {
+    var zin = stap.a + (stap.plus ? ' plus ' : ' min ') + stap.b;
+    var uitleg = stap.plus
+      ? 'Kijk goed. ' + zin + '. Tel alle ' + telDingen(stap) + '.'
+      : 'Kijk goed. ' + zin + (stap.b === 1 ? '. Er gaat er 1 weg. Tel de ' : '. Er gaan er ' + stap.b + ' weg. Tel de ') + telDingen(stap) + ' die over zijn.';
+    toonGetal(stap, {
+      opgave: '<div class="som"><span>' + stap.a + '</span><span>' + (stap.plus ? '+' : '&minus;') + '</span><span>' + stap.b + '</span><span>=</span><span class="vak" id="vak"></span></div>',
+      zin: zin, hulp: telhulp(stap), uitleg: uitleg, eind: zin + ' is ' + stap.antwoord + '.', niveau: stap.niveau
+    });
+  }
+  function toonSplits(stap) {
+    var bekend = '<span class="deel">' + stap.deel + '</span>', leeg = '<span class="vak" id="vak"></span>';
+    var zin = stap.totaal + ' is ' + stap.deel + ' en hoeveel?';
+    toonGetal(stap, {
+      opgave: '<div class="splits"><span class="geheel">' + stap.totaal + '</span>' +
+        '<svg viewBox="0 0 120 34" class="takken"><path d="M60 2 L22 32 M60 2 L98 32" /></svg>' +
+        '<div class="delen">' + (stap.links ? leeg + bekend : bekend + leeg) + '</div></div>',
+      zin: zin, hulp: telhulp({ plus: true, a: stap.deel, b: stap.antwoord }),
+      uitleg: 'Kijk goed. Je ziet ' + stap.totaal + ' vingers. ' + stap.deel + ' zijn blauw. Tel de oranje vingers.',
+      eind: stap.totaal + ' is ' + stap.deel + ' en ' + stap.antwoord + '.'
+    });
+  }
+  function toonHoeveel(stap) {
+    var dingen = stap.n <= 10 ? 'vingers' : 'bolletjes';
+    toonGetal(stap, {
+      opgave: '<div class="som klein"><span class="vak" id="vak"></span></div>',
+      zin: 'Hoeveel ' + dingen + ' zie je?', hulp: telhulp({ plus: true, a: stap.n, b: 0 }), hulpAltijd: true,
+      uitleg: 'Tel nog eens rustig.', eind: 'Het zijn er ' + stap.n + '.'
+    });
+  }
 
-  function toonWoord(stap) {
+  // ---------- scherm: een van de antwoorden aantikken ----------
+  // c: boven (html), opties [{html, goed}], rij (klasse van de rij), knop (klasse van de knoppen), zin, luister,
+  //    foutZin, goedZin, log, groot (grote luisterknop), bijGoed (functie met het goede antwoord)
+  function toonKeuze(stap, c) {
     toon(kop() + '<main class="opgave">' +
-      '<button class="luister groot" id="luister" aria-label="Luister">&#128266;</button>' +
-      '<div class="woorden">' + stap.opties.map(function (w) { return '<button class="woord" data-w="' + w + '">' + w + '</button>'; }).join('') + '</div>' +
+      '<button class="luister' + (c.groot ? ' groot' : '') + '" id="luister" aria-label="Luister">&#128266;</button>' +
+      (c.boven || '') +
+      '<div class="' + c.rij + '">' + c.opties.map(function (o, i) { return '<button class="' + c.knop + '" data-i="' + i + '">' + o.html + '</button>'; }).join('') + '</div>' +
       '</main>');
     koppelStop();
     var begin = Date.now(), pogingen = 0, klaarMet = false;
-    $('#luister').onclick = function () { spreek(stap.doel); };
-    spreek('Tik op: ' + stap.doel);
-    $$('.woord').forEach(function (knop) {
+    $('#luister').onclick = function () { spreek(c.luister || c.zin); };
+    spreek(c.zin);
+    var knoppen = $$('.' + c.knop);
+    knoppen.forEach(function (knop) {
       knop.onclick = function () {
         if (klaarMet || knop.disabled) return;
-        var goed = knop.getAttribute('data-w') === stap.doel;
+        var optie = c.opties[+knop.getAttribute('data-i')];
         pogingen++;
-        if (pogingen === 1 && !stap.herhaling) {
-          boek('woorden', stap.sleutel, goed, Date.now() - begin);
-          if (!goed) nogEens(stap);
+        if (pogingen === 1) {
+          if (!stap.herhaling) boek(c.log, stap.sleutel, optie.goed, Date.now() - begin);
+          if (!optie.goed) nogEens(stap);
         }
-        piep(goed);
-        if (goed) { klaarMet = true; knop.classList.add('goed'); verder(); }
-        else {
+        piep(optie.goed);
+        if (optie.goed) {
+          klaarMet = true; knop.classList.add('goed');
+          if (c.bijGoed) c.bijGoed(optie);
+          if (c.goedZin) spreek(c.goedZin);
+          verder(c.goedZin ? 1800 : 1000);
+        } else {
           knop.classList.add('fout'); knop.disabled = true;
           if (pogingen >= 2) {
+            // Twee keer fout: het goede antwoord laten zien en zeggen.
             klaarMet = true;
-            $$('.woord').forEach(function (k) { if (k.getAttribute('data-w') === stap.doel) k.classList.add('toon'); });
-            spreek(stap.doel); verder(2200);
-          } else { setTimeout(function () { spreek(stap.doel); }, 400); }
+            knoppen.forEach(function (k) {
+              var o = c.opties[+k.getAttribute('data-i')];
+              if (o.goed) { k.classList.add('toon'); if (c.bijGoed) c.bijGoed(o); }
+            });
+            spreek(c.goedZin || c.luister || '');
+            verder(2800);
+          } else if (c.foutZin) { setTimeout(function () { spreek(c.foutZin); }, 400); }
         }
       };
     });
   }
-
-  function toonReeks(stap) {
-    toon(kop() + '<main class="opgave">' +
-      '<button class="luister" id="luister" aria-label="Luister">&#128266;</button>' +
-      '<div class="reeks">' + stap.rij.map(function (h) { return '<div class="tegel">' + h + '</div>'; }).join('') + '<div class="tegel vraag">?</div></div>' +
-      '<div class="keuzes">' + stap.opties.map(function (o, i) { return '<button class="keuze" data-i="' + i + '">' + o.html + '</button>'; }).join('') + '</div>' +
-      '</main>');
-    koppelStop();
-    var begin = Date.now(), pogingen = 0, klaarMet = false;
-    $('#luister').onclick = function () { spreek('Wat komt hierna?'); };
-    spreek('Wat komt hierna?');
-    $$('.keuze').forEach(function (knop) {
-      knop.onclick = function () {
-        if (klaarMet || knop.disabled) return;
-        var optie = stap.opties[+knop.getAttribute('data-i')];
-        pogingen++;
-        if (pogingen === 1) boek('reeksen', null, optie.goed, Date.now() - begin);
-        piep(optie.goed);
-        if (optie.goed) { klaarMet = true; knop.classList.add('goed'); $('.vraag').innerHTML = optie.html; $('.vraag').classList.add('ingevuld'); verder(1100); }
-        else { knop.classList.add('fout'); knop.disabled = true; }
-      };
+  function woordKnoppen(woorden, doel) {
+    return woorden.map(function (w) { return { html: w, goed: w === doel }; });
+  }
+  function toonWoord(stap) {
+    toonKeuze(stap, {
+      opties: woordKnoppen(stap.opties, stap.doel), rij: 'woorden', knop: 'woord', groot: true, log: 'woorden',
+      zin: 'Tik op: ' + stap.doel, luister: stap.doel, foutZin: stap.doel, goedZin: ''
     });
   }
+  function toonRijm(stap) {
+    toonKeuze(stap, {
+      boven: '<div class="kernwoord">' + stap.doel + '</div>',
+      opties: woordKnoppen(stap.opties, stap.maatje), rij: 'woorden drie', knop: 'woord', log: 'woorden',
+      zin: 'Wat rijmt op ' + stap.doel + '?', foutZin: 'Luister goed. ' + stap.doel + '.',
+      goedZin: stap.doel + ', ' + stap.maatje + '. Dat rijmt.'
+    });
+  }
+  function toonDier(stap) {
+    var metPlaatje = stap.soort === 'dier';
+    toonKeuze(stap, {
+      // plaatje zien en het woord zoeken, of het woord lezen en het plaatje zoeken
+      boven: metPlaatje ? '<div class="dierplaat">' + stap.plaatje + '</div>' : '<div class="kernwoord">' + stap.doel + '</div>',
+      opties: stap.opties.map(function (o) {
+        return { html: metPlaatje ? o.naam : '<span class="dier">' + o.plaatje + '</span>', goed: o.naam === stap.doel };
+      }),
+      rij: metPlaatje ? 'woorden' : 'keuzes', knop: metPlaatje ? 'woord' : 'keuze', log: 'woorden',
+      zin: metPlaatje ? 'Welk dier is dit?' : 'Lees het woord. Welk dier is het?',
+      goedZin: 'Dit is een ' + stap.doel + '.'
+    });
+  }
+  function toonReeks(stap) {
+    toonKeuze(stap, {
+      boven: '<div class="reeks">' + stap.rij.map(function (h) { return '<div class="tegel">' + h + '</div>'; }).join('') + '<div class="tegel vraag">?</div></div>',
+      opties: stap.opties, rij: 'keuzes', knop: 'keuze', log: 'reeksen', zin: 'Wat komt hierna?',
+      bijGoed: function (o) { $('.vraag').innerHTML = o.html; $('.vraag').classList.add('ingevuld'); }
+    });
+  }
+  function toonNietBij(stap) {
+    toonKeuze(stap, { opties: stap.opties, rij: 'keuzes', knop: 'keuze', log: 'reeksen', zin: 'Welke hoort er niet bij?' });
+  }
 
+  // ---------- scherm: spelling met lettertegels ----------
+  function toonSpelling(stap) {
+    toon(kop() + '<main class="opgave">' +
+      '<button class="luister groot" id="luister" aria-label="Luister">&#128266;</button>' +
+      '<div class="vakjes">' + stap.klanken.map(function () { return '<span class="vakje"></span>'; }).join('') + '</div>' +
+      '<div class="lettertegels">' + stap.tegels.map(function (k, i) { return '<button class="lettertegel" data-i="' + i + '">' + k + '</button>'; }).join('') +
+      '<button class="lettertegel wis" id="terug" aria-label="Wissen">&#9003;</button></div>' +
+      '</main>');
+    koppelStop();
+    var gelegd = [], begin = Date.now(), pogingen = 0, klaarMet = false, bezig = false;
+    var vakjes = $$('.vakje'), tegels = $$('.lettertegel[data-i]');
+    function teken(klasse) {
+      vakjes.forEach(function (v, i) {
+        v.textContent = gelegd[i] === undefined ? '' : stap.tegels[gelegd[i]];
+        v.className = 'vakje' + (klasse ? ' ' + klasse : '');
+      });
+      tegels.forEach(function (t) { t.disabled = gelegd.indexOf(+t.getAttribute('data-i')) >= 0; });
+    }
+    $('#luister').onclick = function () { spreek(stap.doel); };
+    spreek('Maak het woord: ' + stap.doel);
+    $('#terug').onclick = function () { if (klaarMet || bezig) return; gelegd.pop(); teken(); };
+    tegels.forEach(function (tegel) {
+      tegel.onclick = function () {
+        if (klaarMet || bezig || gelegd.length >= stap.klanken.length) return;
+        gelegd.push(+tegel.getAttribute('data-i')); teken();
+        if (gelegd.length === stap.klanken.length) controleer();
+      };
+    });
+    function controleer() {
+      var goed = gelegd.map(function (i) { return stap.tegels[i]; }).join('') === stap.doel;
+      pogingen++;
+      if (pogingen === 1) {
+        if (!stap.herhaling) boek('spelling', stap.sleutel, goed, Date.now() - begin);
+        if (!goed) nogEens(stap);
+      }
+      piep(goed);
+      if (goed) { klaarMet = true; teken('goed'); verder(1100); }
+      else if (pogingen < 2) {
+        bezig = true; teken('fout');
+        spreek('Dat is niet goed. Luister goed. ' + stap.doel + '.');
+        setTimeout(function () { gelegd = []; bezig = false; if (!klaarMet) teken(); }, 1000);
+      } else {
+        // Twee keer fout: het goede woord laten zien.
+        klaarMet = true;
+        vakjes.forEach(function (v, i) { v.textContent = stap.klanken[i]; v.className = 'vakje toon'; });
+        spreek(stap.doel);
+        verder(3000);
+      }
+    }
+  }
+
+  // ---------- scherm: memory ----------
   function toonMemory() {
     var kaarten = [];
     losseFiguren(6).forEach(function (f, i) { kaarten.push({ id: i, f: f }); kaarten.push({ id: i, f: f }); });
@@ -552,36 +762,54 @@
   function telling(soort, dagen) {
     var vanaf = plusDagen(-dagen + 1);
     var r = staat.log.filter(function (l) { return l.o === soort && l.d >= vanaf; });
-    return { totaal: r.length, goed: r.filter(function (l) { return l.g; }).length, snel: r.filter(function (l) { return l.s; }).length, hulp: r.filter(function (l) { return l.h; }).length };
+    return {
+      totaal: r.length, goed: r.filter(function (l) { return l.g; }).length,
+      snel: r.filter(function (l) { return l.s; }).length, hulp: r.filter(function (l) { return l.h; }).length
+    };
+  }
+  function naamVan(sleutel) {
+    var d = sleutel.split(':'), rest = sleutel.slice(d[0].length + 1);
+    if (d[0] === 'r') return rest.replace('-', ' \u2212 ').replace('+', ' + ');
+    if (d[0] === 's') return d[1] + ' = ' + d[2] + ' + ?';
+    if (d[0] === 'sp') return rest + ' (spelling)';
+    if (d[0] === 'd') return rest + ' (dier)';
+    if (d[0] === 'rj') return rest + ' (rijmen)';
+    return rest;
   }
   function ouderScherm() {
     var bekend = bekendeWoorden().length;
     var lijst = stemmen();
     var dagen7 = 0;
     for (var i = 0; i < 7; i++) if (staat.dagen[plusDagen(-i)]) dagen7++;
-    var regels = [['rekenen', 'Rekenen'], ['woorden', 'Woorden'], ['reeksen', 'Reeksen']].map(function (s) {
+    var regels = [['rekenen', 'Rekenen'], ['woorden', 'Lezen en taal'], ['spelling', 'Spelling'], ['reeksen', 'Puzzels']].map(function (s) {
       var t = telling(s[0], 7);
       return '<tr><td>' + s[1] + '</td><td>' + (t.totaal ? t.goed + ' van ' + t.totaal + ' goed' : 'nog niet geoefend') + '</td><td>' +
         [t.snel ? t.snel + ' keer snel en fout (mogelijk gegokt)' : '', t.hulp ? t.hulp + ' keer met de telhulp' : ''].filter(Boolean).join(', ') + '</td></tr>';
     }).join('');
     var lastig = Object.keys(staat.items).filter(function (k) { return staat.items[k].fout >= 2 && staat.items[k].vak <= 2; })
-      .sort(function (x, y) { return staat.items[y].fout - staat.items[x].fout; }).slice(0, 12)
-      .map(function (k) { return '<span class="lastig">' + k.slice(2).replace('-', ' \u2212 ').replace('+', ' + ') + '</span>'; }).join('');
+      .sort(function (x, y) { return staat.items[y].fout - staat.items[x].fout; }).slice(0, 14)
+      .map(function (k) { return '<span class="lastig">' + naamVan(k) + '</span>'; }).join('');
+    function keuzes(lijstje, gekozen) {
+      return lijstje.map(function (n, nr) {
+        return '<option value="' + (nr + 1) + '"' + (gekozen === nr + 1 ? ' selected' : '') + '>' + n + '</option>';
+      }).join('');
+    }
     toon('<main class="ouder">' +
       '<div class="rij"><h2>Voor ouders</h2><button id="terug" class="hoofd">Klaar</button></div>' +
 
       '<section><h3>Letters die ze kent</h3><p>Vink aan wat op school behandeld is. De app gebruikt alleen woorden met deze letters. Nu ' +
-      '<b id="aantal">' + bekend + '</b> van de ' + WOORDEN.length + ' woorden beschikbaar.</p>' +
+      '<b id="aantal">' + bekend + '</b> van de ' + WOORDEN.length + ' woorden en ' + bekendeDieren().length + ' van de ' + DIEREN.length + ' dieren beschikbaar.</p>' +
       '<div class="letters">' + ALLE_KLANKEN.map(function (k) {
         return '<button class="letter' + (staat.letters[k] ? ' aan' : '') + '" data-k="' + k + '">' + k + '</button>';
       }).join('') + '</div>' +
       '<div class="rij links"><button id="allesaan">Alles aan</button><button id="allesuit">Alles uit</button></div>' +
-      (bekend < 4 ? '<p class="let">Minder dan 4 woorden beschikbaar. Het rondje bevat dan alleen sommen en puzzels.</p>' : '') + '</section>' +
+      (bekend < 4 ? '<p class="let">Minder dan 4 woorden beschikbaar. Het rondje bevat dan vooral sommen en puzzels.</p>' : '') +
+      '<label class="vink">Dieren <select id="dieren">' +
+      keuzes(['Alleen korte woorden, zoals kat en muis', 'Ook woorden als hond en slang', 'Ook lange woorden, zoals olifant'], staat.dierNiveau) +
+      '</select></label></section>' +
 
       '<section><h3>Rekenen</h3><label>Niveau <select id="niveau">' +
-      ['Tot 5', 'Tot 10', 'Tot 20, niet over het tiental', 'Tot 20, over het tiental'].map(function (n, i2) {
-        return '<option value="' + (i2 + 1) + '"' + (staat.rekenNiveau === i2 + 1 ? ' selected' : '') + '>' + n + '</option>';
-      }).join('') + '</select></label>' +
+      keuzes(['Tot 5', 'Tot 10', 'Tot 20, niet over het tiental', 'Tot 20, over het tiental'], staat.rekenNiveau) + '</select></label>' +
       '<label class="vink"><input type="checkbox" id="auto"' + (staat.rekenAuto ? ' checked' : '') + '> Vanzelf een niveau omhoog bij 17 van de laatste 20 goed</label></section>' +
 
       '<section><h3>Stem</h3>' + (lijst.length ?
@@ -610,6 +838,7 @@
     });
     $('#allesaan').onclick = function () { ALLE_KLANKEN.forEach(function (k) { staat.letters[k] = true; }); bewaar(); ouderScherm(); };
     $('#allesuit').onclick = function () { ALLE_KLANKEN.forEach(function (k) { staat.letters[k] = false; }); bewaar(); ouderScherm(); };
+    $('#dieren').onchange = function () { staat.dierNiveau = +this.value; bewaar(); ouderScherm(); };
     $('#niveau').onchange = function () { staat.rekenNiveau = +this.value; bewaar(); };
     $('#auto').onchange = function () { staat.rekenAuto = this.checked; bewaar(); };
     if ($('#stem')) {
@@ -620,8 +849,10 @@
     var zeker = false;
     $('#wis').onclick = function () {
       if (!zeker) { zeker = true; this.textContent = 'Zeker weten? Tik nog een keer'; return; }
-      var letters = staat.letters, stem = staat.stem;
-      staat = standaard(); staat.letters = letters; staat.stem = stem; bewaar(); ouderScherm();
+      var oud = staat;
+      staat = standaard();
+      ['letters', 'stem', 'tempo', 'dierNiveau'].forEach(function (k) { staat[k] = oud[k]; });
+      bewaar(); ouderScherm();
     };
   }
 
@@ -629,6 +860,9 @@
   if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
     navigator.serviceWorker.register('sw.js').catch(function () { });
   }
-  window.LEERRONDJE = { telhulp: telhulp, sommen: sommen, klanken: klanken, bekendeWoorden: bekendeWoorden, buren: buren, maakReeks: maakReeks };
+  window.LEERRONDJE = {
+    telhulp: telhulp, sommen: sommen, klanken: klanken, bekendeWoorden: bekendeWoorden, buren: buren, rijmdeel: rijmdeel,
+    maakReeks: maakReeks, maakNietBij: maakNietBij, maakRondje: maakRondje, rondje: function () { return rondje; }
+  };
   thuis();
 })();
