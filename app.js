@@ -573,10 +573,10 @@
     var nu = rondje.nr / rondje.rij.length;
     var vorig = rondje.deel === undefined ? nu : Math.min(rondje.deel, nu);   // een extra herhaling laat het maatje niet teruglopen
     rondje.deel = Math.max(nu, vorig);
-    return '<header class="kop"><button class="stop" id="stop" aria-label="Stoppen">&#10005;</button>' +
+    return '<header class="kop"><button class="stop" id="stop" aria-label="Stoppen">' + IK.kruis + '</button>' +
       '<div class="baan"><div class="balk"><div class="vulling" style="width:' + (vorig * 100).toFixed(1) + '%"></div></div>' +
       '<span class="maatje" id="maatje" data-naar="' + rondje.deel.toFixed(3) + '" style="left:' + baanPlek(vorig) + '"><span class="maatjein' + (maatje()[0] === 'eenhoorn' ? ' recht' : '') + '">' + maatje()[1] + '</span></span>' +
-      '<span class="doel">&#127984;</span></div></header>';
+      '<span class="doel">' + IK.kasteel + '</span></div></header>';
   }
   function loopMaatje() {
     var m = $('#maatje'), v = $('.vulling');
@@ -601,7 +601,7 @@
     if (!goed) return;
     for (var i = 0; i < 4; i++) {
       var vonk = document.createElement('span');
-      vonk.className = 'vonk'; vonk.innerHTML = i % 2 ? '&#10024;' : '&#11088;';
+      vonk.className = 'vonk'; vonk.innerHTML = i % 2 ? IK.fonkel : IK.ster;
       vonk.style.left = m.style.left;
       vonk.style.setProperty('--dx', (i * 1.6 - 2.4).toFixed(1) + 'rem');
       vonk.style.animationDelay = (i * 0.06).toFixed(2) + 's';
@@ -659,11 +659,11 @@
   function toonGetal(stap, c) {
     var toetsen = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return '<button class="toets" data-t="' + n + '">' + n + '</button>'; }).join('');
     toon(kop() + '<main class="opgave somscherm"><div class="somlinks">' +
-      '<div class="knoppen"><button class="luister" id="luister" aria-label="Luister">&#128266;</button>' +
-      (c.hulp && !c.hulpAltijd ? '<button class="luister" id="hulp" aria-label="Hulp bij tellen">&#9995;</button>' : '') + '</div>' +
+      '<div class="knoppen"><button class="luister" id="luister" aria-label="Luister">' + IK.luister + '</button>' +
+      (c.hulp && !c.hulpAltijd ? '<button class="luister" id="hulp" aria-label="Hulp bij tellen">' + IK.hand + '</button>' : '') + '</div>' +
       c.opgave + (c.hulp ? '<div class="telhulp" id="telhulp">' + (c.hulpAltijd ? c.hulp : '') + '</div>' : '') + '</div>' +
       '<div class="toetsen">' + toetsen +
-      '<button class="toets wis" data-t="wis" aria-label="Wissen">&#9003;</button><button class="toets" data-t="0">0</button><button class="toets ok" data-t="ok" aria-label="Klaar">&#10003;</button></div>' +
+      '<button class="toets wis" data-t="wis" aria-label="Wissen">' + IK.wis + '</button><button class="toets" data-t="0">0</button><button class="toets ok" data-t="ok" aria-label="Klaar">' + IK.vink + '</button></div>' +
       '</main>');
     koppelStop();
     var invoer = '', begin = Date.now(), pogingen = 0, klaarMet = false, hulpGebruikt = false;
@@ -772,11 +772,11 @@
   function toonGeldBetaal(stap) {
     var soorten = GELD.filter(function (w) { return w <= geldMax(); });
     toon(kop() + '<main class="opgave">' +
-      '<button class="luister" id="luister" aria-label="Luister">&#128266;</button>' +
+      '<button class="luister" id="luister" aria-label="Luister">' + IK.luister + '</button>' +
       '<div class="kernwoord">&#8364; ' + stap.bedrag + '</div>' +
       '<div class="bakje" id="bakje"></div>' +
       '<div class="geldrij">' + soorten.map(function (w) { return '<button class="geldknop" data-w="' + w + '" aria-label="' + w + ' euro">' + geldstuk(w) + '</button>'; }).join('') +
-      '<button class="toets ok geldklaar" id="klaar" aria-label="Klaar">&#10003;</button></div>' +
+      '<button class="toets ok geldklaar" id="klaar" aria-label="Klaar">' + IK.vink + '</button></div>' +
       '</main>');
     koppelStop();
     var gelegd = [], begin = Date.now(), pogingen = 0, klaarMet = false;
@@ -861,7 +861,7 @@
   //    een optie met uit: true staat er wel, maar is niet aan te tikken
   function toonKeuze(stap, c) {
     toon(kop() + '<main class="opgave">' +
-      '<button class="luister' + (c.groot ? ' groot' : '') + '" id="luister" aria-label="Luister">&#128266;</button>' +
+      '<button class="luister' + (c.groot ? ' groot' : '') + '" id="luister" aria-label="Luister">' + IK.luister + '</button>' +
       (c.boven || '') +
       '<div class="' + c.rij + '">' + c.opties.map(function (o, i) { return '<button class="' + c.knop + (o.klasse ? ' ' + o.klasse : '') + '" data-i="' + i + '"' + (o.uit ? ' disabled' : '') + '>' + o.html + '</button>'; }).join('') + '</div>' +
       '</main>');
@@ -945,10 +945,10 @@
   // ---------- scherm: spelling met lettertegels ----------
   function toonSpelling(stap) {
     toon(kop() + '<main class="opgave">' +
-      '<button class="luister groot" id="luister" aria-label="Luister">&#128266;</button>' +
+      '<button class="luister groot" id="luister" aria-label="Luister">' + IK.luister + '</button>' +
       '<div class="vakjes">' + stap.klanken.map(function () { return '<span class="vakje"></span>'; }).join('') + '</div>' +
       '<div class="lettertegels">' + stap.tegels.map(function (k, i) { return '<button class="lettertegel" data-i="' + i + '">' + k + '</button>'; }).join('') +
-      '<button class="lettertegel wis" id="terug" aria-label="Wissen">&#9003;</button></div>' +
+      '<button class="lettertegel wis" id="terug" aria-label="Wissen">' + IK.wis + '</button></div>' +
       '</main>');
     koppelStop();
     var gelegd = [], begin = Date.now(), pogingen = 0, klaarMet = false, bezig = false;
@@ -1292,6 +1292,34 @@
       '<circle cx="119.5" cy="41" r="3.2" fill="#ff9fb8" opacity=".55"/><circle cx="128.5" cy="41.5" r="1" fill="#c79bb3"/><path d="M122 46 Q126 48.5 130 46" stroke="#c0396b" stroke-width="1.3" stroke-linecap="round" fill="none"/>' +
       '<circle cx="90" cy="60" r="2.8" fill="#ff6fa8"/><circle cx="95.5" cy="64.5" r="2.8" fill="#ffd166"/><circle cx="101" cy="68.5" r="2.8" fill="#ff6fa8"/><circle cx="105" cy="73.5" r="2.5" fill="#b388ee"/></g></svg>';
   }
+  // ---- eigen tekens voor de knoppen en het feest, zodat het er op elk apparaat hetzelfde uitziet ----
+  function ikoon(inhoud, extra) { return '<svg class="ik' + (extra ? ' ' + extra : '') + '" viewBox="0 0 48 48" aria-hidden="true">' + inhoud + '</svg>'; }
+  var IK_SLOT = '<path d="M15 23 V15 a9 9 0 0 1 18 0 V23" fill="none" stroke="#b9a7d6" stroke-width="5" stroke-linecap="round"/><rect x="9" y="21" width="30" height="23" rx="6" fill="#ffd166" stroke="#e0a100" stroke-width="1.5"/>' +
+    '<circle cx="24" cy="30" r="3.4" fill="#8a5a2b"/><path d="M22.4 31 h3.2 l1.1 7 h-5.4 Z" fill="#8a5a2b"/><path d="M14 26 Q15 24 18 24" stroke="#fff6c9" stroke-width="2" fill="none" stroke-linecap="round"/>';
+  var IK = {
+    vink: ikoon('<path d="M9 25 L20 36 L39 13" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>'),
+    kruis: ikoon('<path d="M12 12 L36 36 M36 12 L12 36" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>'),
+    start: ikoon('<path d="M17 12 L39 24 L17 36 Z" fill="currentColor" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/>'),
+    wis: ikoon('<path d="M18 11 H39 Q43 11 43 15 V33 Q43 37 39 37 H18 L5 24 Z" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linejoin="round"/><path d="M23 19 L33 29 M33 19 L23 29" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/>'),
+    luister: ikoon('<path d="M6 19 H14 L25 10 V38 L14 29 H6 Z" fill="#3b8fd0" stroke="#3b8fd0" stroke-width="3.5" stroke-linejoin="round"/><path d="M32 18 Q36 24 32 30" fill="none" stroke="#5ab0e6" stroke-width="3.6" stroke-linecap="round"/><path d="M37 12 Q45 24 37 36" fill="none" stroke="#8fd0ff" stroke-width="3.6" stroke-linecap="round"/>'),
+    hand: ikoon('<g transform="translate(2.5 0)"><g fill="#ffd9bd" stroke="#e0a47c" stroke-width="1.6" stroke-linejoin="round"><rect x="12.5" y="10" width="6" height="22" rx="3"/><rect x="19.2" y="5" width="6" height="26" rx="3"/><rect x="25.9" y="6.5" width="6" height="25" rx="3"/><rect x="32.6" y="11" width="6" height="21" rx="3"/>' +
+      '<rect x="6" y="22" width="6.6" height="17" rx="3.3" transform="rotate(-28 12 38)"/><rect x="12" y="23" width="27" height="21" rx="9"/></g><rect x="13.6" y="24.5" width="23.8" height="9" fill="#ffd9bd"/><path d="M11 32 Q13.5 36 13 40" stroke="#ffd9bd" stroke-width="3" fill="none"/>' +
+      '<path d="M18.5 25 v4 M25.2 25 v4 M31.9 25 v4" stroke="#e0a47c" stroke-width="1.2" stroke-linecap="round"/></g>'),
+    slot: ikoon(IK_SLOT), slotIn: ikoon(IK_SLOT, 'in'),
+    palet: ikoon('<path d="M24 5 C11 5 4 14 4 24 C4 35 13 43 24 43 C28 43 30 41 29 38 C28 35 30 32 34 32 H38 C42 32 44 28 44 23 C44 13 36 5 24 5 Z" fill="#f6dcb4" stroke="#c98a4b" stroke-width="1.8" stroke-linejoin="round"/>' +
+      '<circle cx="15" cy="17" r="3.9" fill="#ff5d7a"/><circle cx="25.5" cy="12.5" r="3.9" fill="#ffd166"/><circle cx="35.5" cy="18" r="3.9" fill="#6fc77a"/><circle cx="11.5" cy="28" r="3.9" fill="#5ab0e6"/><circle cx="18.5" cy="36" r="3.9" fill="#b388ee"/>'),
+    deur: ikoon('<path d="M11 45 V17 a13 13 0 0 1 26 0 V45 Z" fill="#8e5bd0" stroke="#ffd166" stroke-width="3.2" stroke-linejoin="round"/><path d="M24 5 V45" stroke="#6f3fb5" stroke-width="1.6"/>' +
+      '<circle cx="20.5" cy="29" r="2.1" fill="#ffd166"/><circle cx="27.5" cy="29" r="2.1" fill="#ffd166"/><path d="M15 18 a9 9 0 0 1 5 -7.5" stroke="#b388ee" stroke-width="2" fill="none" stroke-linecap="round"/>'),
+    boom: ikoon('<rect x="21" y="30" width="6" height="15" rx="2" fill="#a8703f"/><circle cx="14" cy="24" r="9" fill="#6fc77a"/><circle cx="34" cy="24" r="9" fill="#4fa35a"/><circle cx="24" cy="16" r="13" fill="#5fb96a"/>' +
+      '<circle cx="18.5" cy="13.5" r="2.2" fill="#ffb3d1"/><circle cx="29.5" cy="19" r="2.2" fill="#ffb3d1"/><circle cx="14" cy="26" r="2" fill="#ffb3d1"/><circle cx="34" cy="27" r="2" fill="#ffb3d1"/><circle cx="23" cy="24.5" r="2" fill="#ffb3d1"/>'),
+    kasteel: ikoon('<rect x="6" y="19" width="10" height="26" fill="#ffd6e9"/><rect x="32" y="19" width="10" height="26" fill="#ffd6e9"/><rect x="14" y="24" width="20" height="21" fill="#ffc3dc"/>' +
+      '<path d="M3.5 20 L11 6 L18.5 20 Z M29.5 20 L37 6 L44.5 20 Z" fill="#b388ee"/><path d="M14 25 L24 9 L34 25 Z" fill="#8e5bd0"/><path d="M24 9 V2" stroke="#8e5bd0" stroke-width="1.4"/><path d="M24 2 l7 2.3 -7 2.3 Z" fill="#ff6fa8"/>' +
+      '<path d="M20 45 v-9 a4 4 0 0 1 8 0 v9 Z" fill="#8e5bd0"/><rect x="9" y="27" width="4" height="6" rx="2" fill="#8e5bd0"/><rect x="35" y="27" width="4" height="6" rx="2" fill="#8e5bd0"/>'),
+    ster: ikoon('<path transform="translate(1 1) scale(.46)" d="M50 6l13 28 31 4-23 21 6 31-27-15-27 15 6-31L6 38l31-4z" fill="#ffd166" stroke="#e0a100" stroke-width="5" stroke-linejoin="round"/>'),
+    hart: ikoon('<path d="M24 41 C8 30 4 20 9 13 C13 8 20 9 24 15 C28 9 35 8 39 13 C44 20 40 30 24 41 Z" fill="#ff6fa8" stroke="#e0489a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 19 Q12 14 16.5 13.5" stroke="#ffd6e9" stroke-width="2.6" fill="none" stroke-linecap="round"/>'),
+    fonkel: ikoon('<path d="M24 3 L28.5 19.5 L45 24 L28.5 28.5 L24 45 L19.5 28.5 L3 24 L19.5 19.5 Z" fill="#ffe27a" stroke="#e0a100" stroke-width="1.6" stroke-linejoin="round"/><path d="M39 5 l1.3 3.7 3.7 1.3 -3.7 1.3 -1.3 3.7 -1.3 -3.7 -3.7 -1.3 3.7 -1.3 Z" fill="#ffd166"/>'),
+    bloem: ikoon([0, 72, 144, 216, 288].map(function (h) { return '<circle cx="24" cy="12.5" r="9" fill="#ffb3d1" stroke="#ff8fc0" stroke-width="1.2" transform="rotate(' + h + ' 24 24)"/>'; }).join('') + '<circle cx="24" cy="24" r="6.5" fill="#ffd166" stroke="#e0a100" stroke-width="1"/>')
+  };
   // ---- de overige dingen, zelf getekend ----
   function fig(w, h, vak, inhoud) { return '<svg class="fig2" style="width:' + w + 'em;height:' + h + 'em" viewBox="' + vak + '" aria-hidden="true">' + inhoud + '</svg>'; }
   var FONKEL = 'l1 2.6 2.6 1 -2.6 1 -1 2.6 -1 -2.6 -2.6 -1 2.6 -1 Z';
@@ -1776,7 +1804,7 @@
     return vrij.filter(function (x) { return x[0] === staat.maatje; })[0] || vrij.filter(function (x) { return x[0] === 'eenhoorn'; })[0] || vrij[0];
   }
   function confetti() {
-    var soorten = ['&#11088;', '&#128150;', '&#10024;', '&#127800;'], uit = '';
+    var soorten = [IK.ster, IK.hart, IK.fonkel, IK.bloem], uit = '';
     for (var i = 0; i < 24; i++) {
       uit += '<span style="left:' + (2 + Math.random() * 94).toFixed(1) + '%;animation-delay:' + (Math.random() * 1.6).toFixed(2) + 's;font-size:' + (1.2 + Math.random() * 1.4).toFixed(1) + 'rem">' + soorten[i % 4] + '</span>';
     }
@@ -1899,17 +1927,17 @@
       var nodig = LEVEL_BIJ[l] - LEVEL_BIJ[l - 1], gedaan = rondjesTotaal() - LEVEL_BIJ[l - 1], pips = '';
       for (var i = 0; i < nodig; i++) pips += '<span class="pip' + (i < gedaan ? ' vol' : '') + '"></span>';
       uit += '<div class="pips" aria-label="' + gedaan + ' van de ' + nodig + ' rondjes">' + pips + '</div>' +
-        '<div class="volgend' + (isGroot(komt[0]) ? ' groot' : '') + '" aria-label="Dit krijg je bij level ' + (l + 1) + '"><span class="silhouet">' + komt[1] + '</span><span class="slot">&#128274;</span></div>';
+        '<div class="volgend' + (isGroot(komt[0]) ? ' groot' : '') + '" aria-label="Dit krijg je bij level ' + (l + 1) + '"><span class="silhouet">' + komt[1] + '</span><span class="slot">' + IK.slot + '</span></div>';
     }
     return uit + '</div>';
   }
   function inrichtKnop() {
     var los = losseSpullen().length;
-    return '<button class="inricht" id="inricht" aria-label="Kasteel inrichten">&#127912;' + (los ? '<span class="teller">' + los + '</span>' : '') + '</button>';
+    return '<button class="inricht" id="inricht" aria-label="Kasteel inrichten">' + IK.palet + (los ? '<span class="teller">' + los + '</span>' : '') + '</button>';
   }
   // de knop waarmee ze naar binnen of weer naar buiten gaat
   function wisselKnop() {
-    return '<button class="inricht wissel" id="wissel" aria-label="' + (isBinnen() ? 'Naar buiten' : 'Naar binnen') + '">' + (isBinnen() ? '&#127795;' : '&#128682;') + '</button>';
+    return '<button class="inricht wissel" id="wissel" aria-label="' + (isBinnen() ? 'Naar buiten' : 'Naar binnen') + '">' + (isBinnen() ? IK.boom : IK.deur) + '</button>';
   }
   function wissel() { staat.kasteel.kant = isBinnen() ? 'buiten' : 'binnen'; bewaar(); piep(true); }
   // Inrichten: een ding met de vinger uit de bak naar de plaat slepen en loslaten waar ze wil.
@@ -1922,8 +1950,8 @@
         '<div class="inrichtkant"><div class="bak' + (los.length + dicht.length > 10 ? ' veel' : '') + '" id="bak">' + los.map(function (x) {
           return '<button class="ding sleep" data-id="' + x[0] + '" aria-label="' + x[2] + '">' + x[1] + '</button>';
         }).join('') + dicht.map(function (x, i) {
-          return '<span class="ding dicht' + (isGroot(x[0]) ? ' groot' : '') + '" aria-label="Komt bij level ' + (l + 1 + i) + '"><span class="silhouet">' + x[1] + '</span><small>&#128274; ' + (l + 1 + i) + '</small></span>';
-        }).join('') + '</div>' + wisselKnop() + '<button class="toets ok inrichtklaar" id="klaar" aria-label="Klaar">&#10003;</button></div></main>');
+          return '<span class="ding dicht' + (isGroot(x[0]) ? ' groot' : '') + '" aria-label="Komt bij level ' + (l + 1 + i) + '"><span class="silhouet">' + x[1] + '</span><small>' + IK.slotIn + ' ' + (l + 1 + i) + '</small></span>';
+        }).join('') + '</div>' + wisselKnop() + '<button class="toets ok inrichtklaar" id="klaar" aria-label="Klaar">' + IK.vink + '</button></div></main>');
       $('#klaar').onclick = function () { if (!bezig) thuis(); };
       $('#wissel').onclick = function () { if (bezig) return; wissel(); neer = null; teken(); spreek(isBinnen() ? 'Dit is de binnenkant van je kasteel.' : 'Dit is de tuin van je kasteel.'); };
       $$('.sleep').forEach(sleepbaar);
@@ -1991,7 +2019,7 @@
     toon('<main class="klaar' + (nieuw.length ? ' metcadeau' : '') + '">' + confetti() + '<div class="grootster"><span class="feestheld">' + heldTekening() + '</span><span class="feestmaatje">' + maatje()[1] + '</span>' + ster(true) + '</div><h1>Klaar!</h1>' +
       (nieuw.length ? '<div class="cadeau' + (grote ? ' groot' : '') + '">' + nieuw.slice(-4).map(function (x) { return '<span>' + x[1] + '</span>'; }).join('') + '</div>' : '') +
       levelRij() + '<div class="thuisknoppen">' + (nieuw.length ? inrichtKnop() : '') +
-      '<button class="start klein" id="thuis" aria-label="Verder">&#10003;</button></div></main>');
+      '<button class="start klein" id="thuis" aria-label="Verder">' + IK.vink + '</button></div></main>');
     piep(true);
     if (!nieuw.length) spreek('Goed gedaan! Je rondje is klaar.');
     else spreek((grote ? 'Wauw, een grote prijs! ' : 'Goed gedaan! ') + 'Je hebt level ' + nu + ' gehaald. Je krijgt ' +
@@ -2019,7 +2047,7 @@
       '<div class="thuisplaat" id="plaat">' + kasteelPlaat(false) + '</div>' +
       '<div class="thuiskant"><div class="titelrij"><button class="maatjeknop" id="maatjeknop" aria-label="Kies je maatje"><span>' + maatje()[1] + '</span></button><h1>Leerrondje</h1><span class="held">' + heldTekening() + '</span></div>' +
       levelRij() + '<div class="week">' + weekRij() + '</div>' +
-      '<div class="thuisknoppen">' + wisselKnop() + inrichtKnop() + '<button class="start" id="start" aria-label="Start">&#9654;</button></div></div></main>');
+      '<div class="thuisknoppen">' + wisselKnop() + inrichtKnop() + '<button class="start" id="start" aria-label="Start">' + IK.start + '</button></div></div></main>');
     $('#start').onclick = startRondje;
     $('#ouders').onclick = poort;
     $('#inricht').onclick = inrichtScherm;

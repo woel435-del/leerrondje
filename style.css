@@ -487,3 +487,13 @@ td { padding: .35rem .6rem .35rem 0; border-top: 1px solid var(--rand); vertical
   .klaar.metcadeau .feestheld { font-size: 3.2rem; }
   .cadeau.groot { font-size: 5rem; }
 }
+
+/* ---------- versie 17: eigen tekens in de knoppen en het feest ---------- */
+.ik { display: block; width: 1em; height: 1em; margin: 0 auto; flex: none; pointer-events: none; }
+.ik.in { display: inline-block; margin: 0 .1em 0 0; vertical-align: -.14em; }
+.start { padding-left: 0; }
+.luister .ik { width: 1.2em; height: 1.2em; }
+.inricht .ik { width: 1.15em; height: 1.15em; }
+.doel .ik { width: 1.1em; height: 1.1em; }
+.toets .ik, .lettertegel .ik { width: 1.3em; height: 1.3em; }
+.start .ik { width: 1.2em; height: 1.2em; }

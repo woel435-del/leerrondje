@@ -1,5 +1,5 @@
 // Maakt de app offline bruikbaar. Verhoog VERSIE bij elke wijziging in de bestanden.
-var VERSIE = 'leerrondje-16';
+var VERSIE = 'leerrondje-17';
 var BESTANDEN = ['./', 'index.html', 'style.css', 'app.js', 'woorden.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', function (e) {
