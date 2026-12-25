@@ -15,7 +15,7 @@
   function standaard() {
     var letters = {};
     ALLE_KLANKEN.forEach(function (k) { letters[k] = true; });
-    return { letters: letters, rekenNiveau: 1, rekenAuto: true, dierNiveau: 2, onderdelen: { klok: true, geld: true, getallen: true, lijn: true }, kasteel: { plek: { 10: 'kat' }, level: 1 }, items: {}, log: [], dagen: {}, stem: '', tempo: 0.7 };
+    return { letters: letters, rekenNiveau: 1, rekenAuto: true, dierNiveau: 2, onderdelen: { klok: true, geld: true, getallen: true, lijn: true }, kasteel: { dingen: { kat: [50, 88] }, level: 1 }, zacht: true, items: {}, log: [], dagen: {}, stem: '', tempo: 0.7 };
   }
   function laad() {
     try {
@@ -76,6 +76,17 @@
     if (!window.speechSynthesis) return [];
     return speechSynthesis.getVoices().filter(function (v) { return /^nl/i.test(v.lang); });
   }
+  // Zonder eigen keuze van de ouder: eerst een Nederlandse vrouwenstem zoeken, in deze volgorde.
+  var ZACHTE_STEMMEN = ['claire', 'ellen', 'fenna', 'colette', 'lotte', 'hanna', 'saskia', 'flo', 'sandy', 'shelley'];
+  function kiesStem(lijst) {
+    var eigen = lijst.filter(function (v) { return v.name === staat.stem; })[0];
+    if (eigen) return eigen;
+    for (var i = 0; i < ZACHTE_STEMMEN.length; i++) {
+      var gevonden = lijst.filter(function (v) { return v.name.toLowerCase().indexOf(ZACHTE_STEMMEN[i]) >= 0; });
+      if (gevonden.length) return gevonden.filter(function (v) { return /nl.NL/i.test(v.lang); })[0] || gevonden[0];
+    }
+    return lijst[0];
+  }
   var spreekTimer = null, laatsteZin = null;
   function spreek(tekst) {
     if (!window.speechSynthesis || !tekst) return;
@@ -83,8 +94,9 @@
       clearTimeout(spreekTimer);
       var u = new SpeechSynthesisUtterance(tekst);
       u.lang = 'nl-NL'; u.rate = staat.tempo || 0.7;
+      if (staat.zacht) { u.pitch = 1.15; u.volume = 0.8; }   // iets hoger en minder hard klinkt vriendelijker
       var lijst = stemmen();
-      var stem = lijst.filter(function (v) { return v.name === staat.stem; })[0] || lijst[0];
+      var stem = kiesStem(lijst);
       if (stem) { u.voice = stem; u.lang = stem.lang; }
       laatsteZin = u;   // vasthouden, anders ruimt Safari de zin op voor hij is uitgesproken
       if (speechSynthesis.speaking || speechSynthesis.pending) {
@@ -975,32 +987,96 @@
   var LEVEL_BIJ = [0, 1, 2, 3, 5, 7, 9, 11, 13, 16, 19, 22, 25, 28, 31, 35, 39, 43, 47, 51, 56, 61, 66, 71];
   // plekken op de plaat in procenten: lucht, torens, tuin
   var PLEKKEN = [[10, 14], [30, 9], [70, 9], [90, 14], [35, 54], [50, 39], [65, 54], [9, 62], [19, 84], [35, 89], [50, 86], [65, 89], [81, 84], [91, 62]];
-  var KASTEEL_SVG = '<svg viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true">' +
-    '<g fill="#fff" opacity=".9"><ellipse cx="58" cy="52" rx="24" ry="8"/><ellipse cx="74" cy="46" rx="16" ry="7"/><ellipse cx="240" cy="56" rx="24" ry="8"/><ellipse cx="226" cy="50" rx="15" ry="7"/></g>' +
-    '<path d="M0 122 Q75 100 150 116 T300 112 V200 H0 Z" fill="#a5dd8a"/>' +
-    '<path d="M0 152 Q90 134 170 152 T300 148 V200 H0 Z" fill="#8fd174"/>' +
-    '<path d="M139 160 Q137 182 118 200 H182 Q163 182 161 160 Z" fill="#f6e6bf"/>' +
-    '<g fill="#f8c9df"><rect x="108" y="98" width="84" height="62"/><rect x="119" y="90" width="9" height="9"/><rect x="172" y="90" width="9" height="9"/></g>' +
-    '<g fill="#f4b6d3"><rect x="90" y="74" width="28" height="86"/><rect x="182" y="74" width="28" height="86"/></g>' +
-    '<rect x="134" y="62" width="32" height="40" fill="#fbdcea"/>' +
-    '<g fill="#ff7fb0"><path d="M104 44 V30 l10 4 -10 4 Z"/><path d="M196 44 V30 l10 4 -10 4 Z"/></g><path d="M150 28 V12 l12 4.5 -12 4.5 Z" fill="#ffb703"/>' +
-    '<g stroke="#7a4cc0" stroke-width="1.6"><path d="M104 44 V30 M196 44 V30 M150 28 V12"/></g>' +
-    '<g fill="#a678d8"><path d="M85 76 L104 42 L123 76 Z"/><path d="M177 76 L196 42 L215 76 Z"/></g><path d="M128 64 L150 26 L172 64 Z" fill="#8e5bd0"/>' +
-    '<path d="M139 160 V138 a11 11 0 0 1 22 0 V160 Z" fill="#8e5bd0"/><circle cx="156" cy="147" r="1.8" fill="#ffb703"/>' +
-    '<g fill="#fff3b0"><path d="M118 132 v-9 a5 5 0 0 1 10 0 v9 Z"/><path d="M172 132 v-9 a5 5 0 0 1 10 0 v9 Z"/><path d="M99 140 v-8 a5 5 0 0 1 10 0 v8 Z"/><path d="M191 140 v-8 a5 5 0 0 1 10 0 v8 Z"/></g>' +
-    '</svg>';
+  // De plaat: lucht en zon, bergen, heuvels, vijver, bomen en het kasteel. Alles getekend, zodat het op elk scherm scherp blijft.
+  function kasteelTekening() {
+    function venster(x, y) {
+      return '<path d="M' + (x - 5) + ' ' + (y + 9) + ' v-10 a5 5 0 0 1 10 0 v10 Z" fill="#7e48c4"/>' +
+        '<path d="M' + (x - 3.4) + ' ' + (y + 7.5) + ' v-8.3 a3.4 3.4 0 0 1 6.8 0 v8.3 Z" fill="#fff1a8"/>' +
+        '<path d="M' + x + ' ' + (y - 4) + ' v11.5 M' + (x - 3.4) + ' ' + (y + 2) + ' h6.8" stroke="#7e48c4" stroke-width=".9"/>';
+    }
+    function dak(x, y, b, h) {   // punt boven op x, y; b is de halve breedte, h de hoogte
+      return '<path d="M' + (x - b) + ' ' + (y + h) + ' L' + x + ' ' + y + ' L' + (x + b) + ' ' + (y + h) + ' Q' + x + ' ' + (y + h + 5) + ' ' + (x - b) + ' ' + (y + h) + ' Z" fill="url(#kd)"/>' +
+        '<path d="M' + (x - b * 0.55) + ' ' + (y + h * 0.9) + ' L' + (x - 1) + ' ' + (y + 5) + '" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".38"/>' +
+        '<path d="M' + x + ' ' + (y + 1) + ' v-13" stroke="#7e48c4" stroke-width="1.5" stroke-linecap="round"/>' +
+        '<path class="vlag" d="M' + x + ' ' + (y - 12) + ' q5 -2 10 2.5 q-5 1 -10 4.5 Z" fill="#ff6fa8"/>' +
+        '<circle cx="' + x + '" cy="' + (y + 1) + '" r="2" fill="#ffd166"/>';
+    }
+    function toren(x, y, b, onder, vul) {
+      return '<rect x="' + (x - b) + '" y="' + y + '" width="' + (2 * b) + '" height="' + (onder - y) + '" fill="url(#' + vul + ')"/>' +
+        '<rect x="' + (x - b - 2) + '" y="' + (y - 1) + '" width="' + (2 * b + 4) + '" height="5" rx="2" fill="#e58fbb"/>';
+    }
+    function boom(x, y, s) {
+      return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><rect x="-3" y="-2" width="6" height="22" rx="2" fill="#a8744f"/>' +
+        '<circle cx="0" cy="-14" r="16" fill="#62bd6b"/><circle cx="-12" cy="-5" r="11" fill="#6fc876"/><circle cx="12" cy="-5" r="11" fill="#58b062"/>' +
+        '<g fill="#ffb3d4"><circle cx="-8" cy="-16" r="2.4"/><circle cx="6" cy="-20" r="2.4"/><circle cx="12" cy="-6" r="2.4"/><circle cx="-13" cy="-3" r="2.4"/><circle cx="1" cy="-8" r="2.4"/></g></g>';
+    }
+    function struik(x, y) {
+      return '<circle cx="' + x + '" cy="' + y + '" r="7" fill="#58b062"/><circle cx="' + (x + 8) + '" cy="' + (y + 2) + '" r="6" fill="#6fc876"/>' +
+        '<g fill="#ff8fbd"><circle cx="' + (x - 2) + '" cy="' + (y - 2) + '" r="1.6"/><circle cx="' + (x + 4) + '" cy="' + (y + 1) + '" r="1.6"/><circle cx="' + (x + 10) + '" cy="' + (y + 1) + '" r="1.6"/></g>';
+    }
+    var fonkels = [[22, 20], [96, 12], [142, 30], [205, 14], [284, 70], [60, 74], [232, 84]].map(function (p) {
+      return '<path d="M' + p[0] + ' ' + (p[1] - 4) + ' l1.2 2.8 2.8 1.2 -2.8 1.2 -1.2 2.8 -1.2 -2.8 -2.8 -1.2 2.8 -1.2 Z"/>';
+    }).join('');
+    var bloemen = [[14, 190, '#fff'], [96, 178, '#ffd166'], [84, 192, '#ff8fbd'], [206, 176, '#fff'], [222, 190, '#ffd166'], [246, 172, '#ff8fbd'], [288, 186, '#fff'], [198, 194, '#ff8fbd'], [270, 196, '#ffd166'], [110, 196, '#fff']].map(function (b) {
+      return '<circle cx="' + b[0] + '" cy="' + b[1] + '" r="2.2" fill="' + b[2] + '"/><circle cx="' + b[0] + '" cy="' + b[1] + '" r=".9" fill="#f29f05"/>';
+    }).join('');
+    return '<svg viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true"><defs>' +
+      '<radialGradient id="kz"><stop offset="0" stop-color="#fffbe0"/><stop offset=".4" stop-color="#ffe98f"/><stop offset="1" stop-color="#ffe98f" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="kg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9ea93"/><stop offset="1" stop-color="#68c26a"/></linearGradient>' +
+      '<linearGradient id="km" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f4a9cc"/><stop offset=".45" stop-color="#ffdcec"/><stop offset="1" stop-color="#ee9cc3"/></linearGradient>' +
+      '<linearGradient id="kl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f9c3dc"/><stop offset=".45" stop-color="#fff0f7"/><stop offset="1" stop-color="#f6b5d3"/></linearGradient>' +
+      '<linearGradient id="kd" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a06be0"/><stop offset=".42" stop-color="#cfa6f5"/><stop offset="1" stop-color="#7a44c0"/></linearGradient>' +
+      '<linearGradient id="kw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9e2fa"/><stop offset="1" stop-color="#6fc3ee"/></linearGradient></defs>' +
+      '<circle cx="250" cy="36" r="40" fill="url(#kz)"/><circle cx="250" cy="36" r="13" fill="#fff3b0"/>' +
+      '<g class="fonkel" fill="#fff">' + fonkels + '</g>' +
+      '<g class="wolk" fill="#fff" opacity=".93"><ellipse cx="52" cy="46" rx="24" ry="8"/><ellipse cx="68" cy="40" rx="16" ry="8"/><ellipse cx="40" cy="41" rx="12" ry="6"/></g>' +
+      '<g class="wolk traag" fill="#fff" opacity=".88"><ellipse cx="206" cy="66" rx="20" ry="6.5"/><ellipse cx="194" cy="61" rx="13" ry="6"/></g>' +
+      '<path d="M0 120 L34 92 L58 108 L92 80 L128 110 L172 104 L214 78 L250 106 L276 94 L300 108 V200 H0 Z" fill="#c4acec" opacity=".75"/>' +
+      '<path d="M84 87 L92 80 L101 88 L94 86 L90 90 Z M206 85 L214 78 L223 86 L216 84 L212 88 Z" fill="#fff" opacity=".8"/>' +
+      '<path d="M0 128 Q70 106 150 122 T300 118 V200 H0 Z" fill="#a9e092"/>' +
+      '<path d="M0 152 Q90 136 170 152 T300 148 V200 H0 Z" fill="url(#kg)"/>' +
+      boom(26, 138, 1) + boom(276, 136, 1.05) + boom(246, 142, 0.7) + boom(56, 144, 0.62) +
+      '<ellipse cx="50" cy="178" rx="36" ry="11" fill="#5fb0dc"/><ellipse cx="50" cy="176.5" rx="35" ry="10.5" fill="url(#kw)"/><ellipse cx="42" cy="173" rx="15" ry="3" fill="#fff" opacity=".55"/>' +
+      '<path d="M137 162 Q131 182 106 200 H192 Q168 182 163 162 Z" fill="#f9e8c2"/>' +
+      '<g fill="#ecd3a0"><ellipse cx="146" cy="170" rx="4" ry="1.6"/><ellipse cx="156" cy="178" rx="5" ry="1.8"/><ellipse cx="140" cy="186" rx="5.5" ry="2"/><ellipse cx="160" cy="193" rx="6" ry="2.2"/></g>' +
+      toren(87, 100, 10, 162, 'km') + toren(213, 100, 10, 162, 'km') + dak(87, 70, 13, 30) + dak(213, 70, 13, 30) + venster(87, 122) + venster(213, 122) +
+      '<rect x="96" y="106" width="108" height="56" fill="url(#km)"/>' +
+      '<g fill="#f7bcd9"><rect x="98" y="99" width="8" height="8"/><rect x="132" y="99" width="8" height="8"/><rect x="160" y="99" width="8" height="8"/><rect x="194" y="99" width="8" height="8"/></g>' +
+      toren(150, 60, 17, 108, 'kl') + dak(150, 18, 22, 42) +
+      '<path d="M150 90 c-11 -7 -11 -17 -5.5 -17 c3 0 5.5 2.4 5.5 5 c0 -2.6 2.5 -5 5.5 -5 c5.500 0 5.500 10 -5.500 17 Z" fill="#ff6fa8" stroke="#fff" stroke-width="1.6"/>' +
+      '<rect x="129" y="104" width="42" height="5" rx="2.5" fill="#e58fbb"/><g stroke="#e58fbb" stroke-width="1.6"><path d="M133 104 v-7 M141 104 v-7 M150 104 v-7 M159 104 v-7 M167 104 v-7 M131 97 h38"/></g>' +
+      toren(117, 74, 14, 162, 'km') + toren(183, 74, 14, 162, 'km') + dak(117, 38, 18, 36) + dak(183, 38, 18, 36) +
+      venster(117, 92) + venster(183, 92) + venster(117, 128) + venster(183, 128) +
+      '<g stroke="#e58fbb" stroke-width="1" opacity=".7"><path d="M106 112 h7 M120 116 h8 M108 148 h8 M121 152 h7 M173 112 h7 M186 116 h8 M174 148 h8 M187 152 h7 M144 68 h7 M152 96 h8"/></g>' +
+      '<path d="M135 162 V139 a15 15 0 0 1 30 0 V162 Z" fill="#ffd166"/><path d="M138 162 V139.500 a12 12 0 0 1 24 0 V162 Z" fill="#8e5bd0"/>' +
+      '<path d="M150 127.500 V162" stroke="#6f3fb5" stroke-width="1.2"/><circle cx="146.500" cy="148" r="1.5" fill="#ffd166"/><circle cx="153.500" cy="148" r="1.5" fill="#ffd166"/>' +
+      struik(99, 163) + struik(188, 163) + struik(72, 165) + struik(218, 165) + bloemen + '</svg>';
+  }
+  var KASTEEL_SVG = kasteelTekening();
   function rondjesTotaal() { return Object.keys(staat.dagen).reduce(function (som, d) { return som + staat.dagen[d]; }, 0); }
   function levelNu() { var r = rondjesTotaal(), l = 0; while (l < LEVEL_BIJ.length && LEVEL_BIJ[l] <= r) l++; return l; }
   function spul(id) { return SPULLEN.filter(function (x) { return x[0] === id; })[0]; }
-  function geplaatst(id) { return Object.keys(staat.kasteel.plek).some(function (p) { return staat.kasteel.plek[p] === id; }); }
+  function geplaatst(id) { return !!staat.kasteel.dingen[id]; }
   function losseSpullen() { return SPULLEN.slice(0, levelNu()).filter(function (x) { return !geplaatst(x[0]); }); }
   function kasteelPlaat(bewerk) {
-    var plekken = PLEKKEN.map(function (p, i) {
-      var x = spul(staat.kasteel.plek[i]), stijl = ' style="left:' + p[0] + '%;top:' + p[1] + '%"';
-      if (bewerk) return '<button class="plek' + (x ? '' : ' leeg') + '" data-p="' + i + '"' + stijl + ' aria-label="' + (x ? x[2] + ' weghalen' : 'lege plek') + '">' + (x ? x[1] : '') + '</button>';
-      return x ? '<span class="plek"' + stijl + '>' + x[1] + '</span>' : '';
+    var d = staat.kasteel.dingen;
+    // van achter naar voor: wat lager op de plaat staat is dichterbij, dus groter en voorop
+    var dingen = Object.keys(d).filter(function (id) { return spul(id); }).sort(function (a, b) { return d[a][1] - d[b][1]; }).map(function (id) {
+      var x = spul(id), p = d[id];
+      var stijl = ' style="left:' + p[0] + '%;top:' + p[1] + '%;font-size:' + (0.7 + 0.006 * p[1]).toFixed(2) + 'em"';
+      return bewerk ? '<button class="plek sleep" data-id="' + id + '"' + stijl + ' aria-label="' + x[2] + '">' + x[1] + '</button>'
+        : '<span class="plek"' + stijl + '>' + x[1] + '</span>';
     }).join('');
-    return '<div class="scene' + (bewerk ? ' bewerk' : '') + '" id="scene">' + KASTEEL_SVG + plekken + '</div>';
+    return '<div class="scene' + (bewerk ? ' bewerk' : '') + '" id="scene">' + KASTEEL_SVG + dingen + '</div>';
+  }
+  // Opslag van voor het verslepen: daar stonden de dingen op vaste plekken.
+  function migreerKasteel() {
+    var k = staat.kasteel;
+    if (!k.dingen) {
+      k.dingen = {};
+      Object.keys(k.plek || {}).forEach(function (p) { if (PLEKKEN[p] && spul(k.plek[p])) k.dingen[k.plek[p]] = PLEKKEN[p].slice(); });
+    }
+    delete k.plek;
   }
   // level, rondjes tot het volgende level als bolletjes, en wat er dan vrijkomt als schaduw met een slotje
   function levelRij() {
@@ -1017,34 +1093,65 @@
     var los = losseSpullen().length;
     return '<button class="inricht" id="inricht" aria-label="Kasteel inrichten">&#127984;' + (los ? '<span class="teller">' + los + '</span>' : '') + '</button>';
   }
-  // Inrichten: iets uit de bak kiezen en dan een plek aantikken. Iets op de plaat aantikken legt het terug in de bak.
+  // Inrichten: een ding met de vinger uit de bak naar de plaat slepen en loslaten waar ze wil.
+  // Wat op de plaat staat kan ze opnieuw oppakken; buiten de plaat loslaten legt het terug in de bak.
   function inrichtScherm() {
-    var gekozen = null;
+    var bezig = false;
     function teken() {
-      var l = levelNu();
+      var l = levelNu(), d = staat.kasteel.dingen;
       toon('<main class="inrichten"><div class="inrichtplaat">' + kasteelPlaat(true) + '</div>' +
         '<div class="inrichtkant"><div class="bak" id="bak">' + SPULLEN.map(function (x, i) {
-          if (i >= l) return '<span class="ding dicht" aria-label="Komt bij level ' + (i + 1) + '"><span class="silhouet">' + x[1] + '</span><small>&#128274; ' + (i + 1) + '</small></span>';
-          if (geplaatst(x[0])) return '';
-          return '<button class="ding' + (gekozen === x[0] ? ' gekozen' : '') + '" data-id="' + x[0] + '" aria-label="' + x[2] + '">' + x[1] + '</button>';
+          if (i >= l) return i < l + 3 ? '<span class="ding dicht" aria-label="Komt bij level ' + (i + 1) + '"><span class="silhouet">' + x[1] + '</span><small>&#128274; ' + (i + 1) + '</small></span>' : '';
+          if (d[x[0]]) return '';
+          return '<button class="ding sleep" data-id="' + x[0] + '" aria-label="' + x[2] + '">' + x[1] + '</button>';
         }).join('') + '</div><button class="toets ok inrichtklaar" id="klaar" aria-label="Klaar">&#10003;</button></div></main>');
-      if (gekozen) $('#scene').classList.add('kies');
-      $('#klaar').onclick = thuis;
-      $$('.ding[data-id]').forEach(function (knop) {
-        knop.onclick = function () { var id = knop.getAttribute('data-id'); gekozen = gekozen === id ? null : id; teken(); };
-      });
-      $$('.plek').forEach(function (knop) {
-        knop.onclick = function () {
-          var p = knop.getAttribute('data-p');
-          if (gekozen) { staat.kasteel.plek[p] = gekozen; gekozen = null; piep(true); }   // wat er stond gaat terug in de bak
-          else if (staat.kasteel.plek[p]) delete staat.kasteel.plek[p];
-          else { spreek('Kies eerst iets uit de bak.'); return; }
-          bewaar(); teken();
-        };
-      });
+      $('#klaar').onclick = function () { if (!bezig) thuis(); };
+      $$('.sleep').forEach(sleepbaar);
+    }
+    function sleepbaar(el) {
+      el.onpointerdown = function (ev) {
+        if (bezig || (ev.button !== undefined && ev.button > 0)) return;
+        ev.preventDefault();
+        bezig = true;
+        var id = el.getAttribute('data-id'), scene = $('#scene');
+        var maat = scene.getBoundingClientRect().width / 11;
+        var omhoog = ev.pointerType === 'touch' ? maat * 0.55 : 0;   // iets boven de vinger, anders ziet ze het ding niet
+        var zweef = document.createElement('div');
+        zweef.className = 'zweef'; zweef.innerHTML = spul(id)[1]; zweef.style.fontSize = maat + 'px';
+        document.body.appendChild(zweef);
+        el.classList.add('weg');
+        function plek(e) {
+          var r = scene.getBoundingClientRect(), x = e.clientX, y = e.clientY - omhoog;
+          return { x: x, y: y, binnen: x >= r.left && x <= r.right && y >= r.top && y <= r.bottom, px: (x - r.left) / r.width * 100, py: (y - r.top) / r.height * 100 };
+        }
+        function volg(e) {
+          var p = plek(e);
+          zweef.style.left = p.x + 'px'; zweef.style.top = p.y + 'px';
+          if (p.binnen) scene.classList.add('boven'); else scene.classList.remove('boven');
+        }
+        function los(e) {
+          el.onpointermove = el.onpointerup = el.onpointercancel = null;
+          if (zweef.parentNode) zweef.parentNode.removeChild(zweef);
+          bezig = false;
+          if (e.type === 'pointerup') {
+            var p = plek(e);
+            if (p.binnen) {
+              staat.kasteel.dingen[id] = [Math.round(Math.min(95, Math.max(5, p.px)) * 10) / 10, Math.round(Math.min(93, Math.max(7, p.py)) * 10) / 10];
+              piep(true);
+            } else delete staat.kasteel.dingen[id];
+            bewaar();
+          }
+          teken();
+        }
+        volg(ev);
+        try { el.setPointerCapture(ev.pointerId); } catch (e) { /* oudere browser: slepen werkt dan zolang de vinger op het ding blijft */ }
+        el.onpointermove = volg;
+        el.onpointerup = los;
+        el.onpointercancel = los;
+      };
     }
     teken();
-    spreek('Kies iets en zet het in je kasteel.');
+    spreek('Sleep iets naar je kasteel.');
   }
 
   function klaar() {
@@ -1167,11 +1274,12 @@
 
       '<section><h3>Stem</h3>' + (lijst.length ?
         '<label>Stem <select id="stem">' + lijst.map(function (v) {
-          return '<option' + (v.name === staat.stem ? ' selected' : '') + '>' + v.name + '</option>';
+          return '<option' + (v === kiesStem(lijst) ? ' selected' : '') + '>' + v.name + '</option>';
         }).join('') + '</select></label> <label>Tempo <select id="tempo">' +
         [[0.55, 'Heel rustig'], [0.7, 'Rustig'], [0.85, 'Normaal'], [1, 'Vlot']].map(function (t) {
           return '<option value="' + t[0] + '"' + ((staat.tempo || 0.7) === t[0] ? ' selected' : '') + '>' + t[1] + '</option>';
-        }).join('') + '</select></label> <button id="test">Test</button>' :
+        }).join('') + '</select></label> <button id="test">Test</button>' +
+        '<label class="vink"><input type="checkbox" id="zacht"' + (staat.zacht ? ' checked' : '') + '> Zachte stem (iets hoger en minder hard)</label>' :
         '<p class="let">Dit apparaat heeft geen Nederlandse stem. De woordopdrachten werken dan niet. Installeer een Nederlandse stem in de instellingen van het apparaat.</p>') +
       '</section>' +
 
@@ -1201,6 +1309,7 @@
     if ($('#stem')) {
       $('#stem').onchange = function () { staat.stem = this.value; bewaar(); };
       $('#tempo').onchange = function () { staat.tempo = +this.value; bewaar(); };
+      $('#zacht').onchange = function () { staat.zacht = this.checked; bewaar(); };
       $('#test').onclick = function () { staat.stem = $('#stem').value; bewaar(); spreek('Tik op: maan. 3 plus 4. 5 min 2.'); };
     }
     var zeker = false;
@@ -1208,7 +1317,7 @@
       if (!zeker) { zeker = true; this.textContent = 'Zeker weten? Tik nog een keer'; return; }
       var oud = staat;
       staat = standaard();
-      ['letters', 'stem', 'tempo', 'dierNiveau', 'onderdelen'].forEach(function (k) { staat[k] = oud[k]; });
+      ['letters', 'stem', 'tempo', 'zacht', 'dierNiveau', 'onderdelen'].forEach(function (k) { staat[k] = oud[k]; });
       bewaar(); ouderScherm();
     };
   }
@@ -1219,8 +1328,9 @@
   }
   window.LEERRONDJE = {
     telhulp: telhulp, sommen: sommen, klanken: klanken, bekendeWoorden: bekendeWoorden, buren: buren, rijmdeel: rijmdeel,
-    maakReeks: maakReeks, maakNietBij: maakNietBij, maakRondje: maakRondje, klok: klok, geldstuk: geldstuk, geldLos: geldLos, geldGretig: geldGretig, getalBuren: getalBuren, getallenlijn: getallenlijn, levelNu: levelNu, SPULLEN: SPULLEN, LEVEL_BIJ: LEVEL_BIJ, PLEKKEN: PLEKKEN,
+    maakReeks: maakReeks, maakNietBij: maakNietBij, maakRondje: maakRondje, klok: klok, geldstuk: geldstuk, geldLos: geldLos, geldGretig: geldGretig, getalBuren: getalBuren, getallenlijn: getallenlijn, kiesStem: kiesStem, levelNu: levelNu, SPULLEN: SPULLEN, LEVEL_BIJ: LEVEL_BIJ, PLEKKEN: PLEKKEN,
     staat: function () { return staat; }, rondje: function () { return rondje; }
   };
+  migreerKasteel();
   thuis();
 })();

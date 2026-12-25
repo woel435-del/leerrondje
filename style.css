@@ -255,3 +255,26 @@ td { padding: .35rem .6rem .35rem 0; border-top: 1px solid var(--rand); vertical
     .bak { max-height: calc(100dvh - 10rem); }
   }
 }
+
+/* kasteel, versie met slepen: rijkere plaat, dingen staan vrij */
+.scene { background: linear-gradient(#b7a3f3 0%, #eeb2e0 42%, #ffdcc4 68%, #ffe9c9 100%); touch-action: none; }
+.plek { filter: drop-shadow(0 .07em .04em rgba(43, 36, 64, .32)); }
+.scene:not(.bewerk) .plek { animation: dein 2.6s ease-in-out infinite alternate; }
+.scene:not(.bewerk) .plek:nth-of-type(odd) { animation-delay: -1.3s; }
+@keyframes dein { to { transform: translateY(-.08em); } }
+.wolk { animation: drijf 26s ease-in-out infinite alternate; }
+.wolk.traag { animation-duration: 38s; animation-direction: alternate-reverse; }
+@keyframes drijf { from { transform: translateX(-10px); } to { transform: translateX(22px); } }
+.fonkel path { animation: fonkel 1.8s ease-in-out infinite alternate; }
+.fonkel path:nth-child(odd) { animation-delay: -.9s; }
+.fonkel path:nth-child(3n) { animation-delay: -.4s; }
+@keyframes fonkel { from { opacity: .15; } to { opacity: 1; } }
+.sleep { touch-action: none; -webkit-touch-callout: none; cursor: grab; }
+.sleep.weg { opacity: 0; }
+.zweef { position: fixed; z-index: 50; pointer-events: none; line-height: 1; transform: translate(-50%, -50%) scale(1.3) rotate(-7deg); filter: drop-shadow(0 .18em .1em rgba(43, 36, 64, .35)); }
+.scene.boven { border-color: #8e5bd0; box-shadow: 0 0 0 6px rgba(142, 91, 208, .35), var(--schaduw); }
+.bak { flex-wrap: wrap; justify-content: center; align-content: center; overflow: visible; gap: .5rem; }
+.ding { width: 3.8rem; height: 3.8rem; font-size: 2.2rem; }
+@media (orientation: landscape) and (min-width: 700px) {
+  .bak { overflow: visible; max-height: none; width: calc(4 * 3.8rem + 3 * .5rem + 1.2rem + 6px); }
+}
