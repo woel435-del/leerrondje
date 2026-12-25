@@ -73,6 +73,78 @@
       });
     } catch (e) { /* geen geluid beschikbaar */ }
   }
+  // ---------- geluidjes voor het kasteel ----------
+  // Elk ding heeft een eigen geluidje, gemaakt met tonen: er hoeven geen geluidsbestanden mee.
+  function geluid() {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state !== 'running' && audio.resume) audio.resume();   // Safari zet het geluid in de wacht
+      return audio;
+    } catch (e) { return null; }
+  }
+  // een toon: f in hertz, b = begin en d = duur in seconden. o: soort golf, vol, via en naar (de toon glijdt), tril
+  function klank(f, b, d, o) {
+    var a = geluid();
+    if (!a) return;
+    o = o || {};
+    try {
+      var osc = a.createOscillator(), g = a.createGain(), t = a.currentTime + b;
+      osc.type = o.soort || 'sine';
+      osc.frequency.setValueAtTime(f, t);
+      if (o.via) osc.frequency.linearRampToValueAtTime(o.via, t + d * 0.3);
+      if (o.naar) osc.frequency.linearRampToValueAtTime(o.naar, t + d);
+      if (o.tril) {
+        var l = a.createOscillator(), lg = a.createGain();
+        l.frequency.value = o.tril; lg.gain.value = f * 0.06;
+        l.connect(lg); lg.connect(osc.frequency); l.start(t); l.stop(t + d + 0.05);
+      }
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(o.vol || 0.16, t + Math.min(0.03, d * 0.3));
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      osc.connect(g); g.connect(a.destination); osc.start(t); osc.stop(t + d + 0.05);
+    } catch (e) { /* geen geluid beschikbaar */ }
+  }
+  // geruis, voor blazen en rammelen
+  function ruis(b, d, o) {
+    var a = geluid();
+    if (!a) return;
+    o = o || {};
+    try {
+      var n = Math.floor(a.sampleRate * d), buf = a.createBuffer(1, n, a.sampleRate), data = buf.getChannelData(0);
+      for (var i = 0; i < n; i++) data[i] = Math.random() * 2 - 1;
+      var bron = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime + b;
+      bron.buffer = buf; fl.type = o.soort || 'lowpass'; fl.frequency.value = o.f || 1200;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(o.vol || 0.2, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      bron.connect(fl); fl.connect(g); g.connect(a.destination); bron.start(t);
+    } catch (e) { /* geen geluid beschikbaar */ }
+  }
+  function wijsje(noten, stap, o) { noten.forEach(function (f, i) { if (f) klank(f, i * stap, o.duur || stap * 1.6, o); }); }
+  var N = { g0: 392, c: 523.25, d: 587.33, e: 659.25, f: 698.46, g: 783.99, a: 880, b: 987.77, C: 1046.5, D: 1174.66, E: 1318.51, G: 1567.98 };
+  // de piano speelt Vader Jacob: elke tik een stukje verder
+  var PIANO = [[N.c, N.d, N.e, N.c], [N.e, N.f, N.g], [N.g, N.a, N.g, N.f, N.e, N.c], [N.c, N.g0, N.c]], pianoNr = 0;
+  var GELUID = {
+    miauw: function (h) { h = h || 1; klank(620 * h, 0, 0.42, { soort: 'triangle', via: 980 * h, naar: 640 * h, vol: 0.2 }); klank(1240 * h, 0, 0.42, { via: 1960 * h, naar: 1280 * h, vol: 0.05 }); },
+    hinnik: function () { klank(1250, 0, 0.7, { soort: 'sawtooth', naar: 520, tril: 13, vol: 0.08 }); klank(900, 0.05, 0.6, { soort: 'triangle', naar: 420, tril: 13, vol: 0.1 }); },
+    giechel: function () { wijsje([1050, 1320, 1180, 1480, 1320], 0.085, { duur: 0.09, soort: 'triangle', vol: 0.14 }); },
+    piepje: function () { klank(1500, 0, 0.13, { naar: 1050, vol: 0.16 }); klank(1050, 0.16, 0.16, { naar: 1500, vol: 0.16 }); },
+    boing: function () { klank(190, 0, 0.3, { naar: 560, soort: 'triangle', vol: 0.22 }); },
+    plof: function () { klank(260, 0, 0.22, { naar: 120, soort: 'triangle', vol: 0.24 }); klank(150, 0.2, 0.2, { naar: 230, soort: 'triangle', vol: 0.14 }); },
+    toet: function () { klank(392, 0, 0.16, { soort: 'triangle', vol: 0.2 }); klank(330, 0.19, 0.3, { soort: 'triangle', vol: 0.2 }); },
+    roekoe: function () { klank(440, 0, 0.2, { naar: 400, vol: 0.2, tril: 22 }); klank(370, 0.24, 0.38, { naar: 330, vol: 0.2, tril: 22 }); },
+    tover: function () { wijsje([N.g, N.b, N.D, N.G, 1975.5, 2349.3], 0.07, { duur: 0.35, vol: 0.1 }); },
+    pling: function (h) { h = h || 1; klank(N.E * h, 0, 0.5, { vol: 0.13 }); klank(N.E * 1.5 * h, 0.05, 0.45, { vol: 0.07 }); },
+    boog: function () { wijsje([N.c, N.d, N.e, N.f, N.g, N.a], 0.1, { duur: 0.3, soort: 'triangle', vol: 0.15 }); },
+    piano: function () { wijsje(PIANO[Math.floor(pianoNr / 2) % 4], 0.27, { duur: 0.4, soort: 'triangle', vol: 0.2 }); pianoNr++; },
+    molen: function () { wijsje([N.c, N.e, N.g, N.C, N.g, N.e, N.c], 0.15, { duur: 0.26, soort: 'triangle', vol: 0.15 }); },
+    puf: function () { ruis(0, 0.28, { f: 900, vol: 0.3 }); },
+    rammel: function () { [0, 0.09, 0.18, 0.3].forEach(function (b) { ruis(b, 0.06, { soort: 'highpass', f: 2500, vol: 0.14 }); }); },
+    tok: function () { klank(240, 0, 0.07, { naar: 120, soort: 'triangle', vol: 0.3 }); klank(240, 0.16, 0.07, { naar: 120, soort: 'triangle', vol: 0.3 }); },
+    fluit: function () { klank(1000, 0, 0.55, { naar: 1650, vol: 0.1, tril: 9 }); },
+    slaap: function () { wijsje([N.e, N.g, N.e, N.c], 0.42, { duur: 0.6, vol: 0.09 }); },
+    fladder: function () { wijsje([1760, 2093, 1568, 2349], 0.07, { duur: 0.16, vol: 0.08 }); }
+  };
   function stemmen() {
     if (!window.speechSynthesis) return [];
     return speechSynthesis.getVoices().filter(function (v) { return /^nl/i.test(v.lang); });
@@ -553,6 +625,7 @@
     };
     schermen[stap.soort](stap);
     loopMaatje();
+    zetMeedoen();
   }
   function verder(ms) {
     setTimeout(function () { if (rondje) { rondje.nr++; volgende(); } }, ms || 900);
@@ -590,23 +663,66 @@
       });
     });
   }
-  // Het maatje juicht bij een goed antwoord en schudt even bij een fout.
+  // De prinses of de prins doet mee: de figuur staat tijdens het rondje in een hoek waar niets anders staat, juicht bij
+  // een goed antwoord en leeft mee bij een fout. Ze draagt wat het kind haar in het kasteel heeft aangetrokken.
+  function zetMeedoen() {
+    var oud = document.getElementById('meedoen');
+    if (oud && oud.parentNode) oud.parentNode.removeChild(oud);
+    if (!rondje || !$('.opgave')) return;
+    var m = document.createElement('div');
+    m.id = 'meedoen'; m.className = 'meedoen'; m.setAttribute('aria-hidden', 'true');
+    m.innerHTML = '<span class="meedoenin">' + heldTekening() + '</span>';
+    app.appendChild(m);
+    plaatsMeedoen();
+  }
+  // Eerst groot, links of rechts onder, dan steeds kleiner; past de figuur nergens zonder iets te raken, dan blijft ze weg.
+  function plaatsMeedoen() {
+    var m = document.getElementById('meedoen'), o = $('.opgave');
+    if (!m || !o) return;
+    var blokken = Array.prototype.slice.call(o.children), standen = [' groot', ' groot rechts', '', ' rechts', ' klein', ' klein rechts'];
+    function vrij() {
+      var r = m.getBoundingClientRect();
+      return !blokken.some(function (b) {
+        var q = b.getBoundingClientRect();
+        return q.width > 0 && q.height > 0 && r.left < q.right + 8 && r.right > q.left - 8 && r.top < q.bottom + 8 && r.bottom > q.top - 8;
+      });
+    }
+    for (var i = 0; i < standen.length; i++) { m.className = 'meedoen' + standen[i]; if (vrij()) return; }
+    m.className = 'meedoen weg';
+  }
+  // Het maatje en de figuur juichen bij een goed antwoord; bij een fout schudt het maatje en leeft de figuur mee.
   function vier(goed) {
-    var m = document.getElementById('maatje');
-    if (!m) return;
-    var binnen = m.firstChild;
-    binnen.classList.remove('spring', 'schudt', 'loop');
-    void binnen.offsetWidth;   // de beweging opnieuw laten beginnen
-    binnen.classList.add(goed ? 'spring' : 'schudt');
-    if (!goed) return;
-    for (var i = 0; i < 4; i++) {
-      var vonk = document.createElement('span');
-      vonk.className = 'vonk'; vonk.innerHTML = i % 2 ? IK.fonkel : IK.ster;
-      vonk.style.left = m.style.left;
-      vonk.style.setProperty('--dx', (i * 1.6 - 2.4).toFixed(1) + 'rem');
-      vonk.style.animationDelay = (i * 0.06).toFixed(2) + 's';
-      m.parentNode.appendChild(vonk);
-      (function (el) { setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1100); })(vonk);
+    var m = document.getElementById('maatje'), mee = document.getElementById('meedoen'), i;
+    if (m) {
+      var binnen = m.firstChild;
+      binnen.classList.remove('spring', 'schudt', 'loop');
+      void binnen.offsetWidth;   // de beweging opnieuw laten beginnen
+      binnen.classList.add(goed ? 'spring' : 'schudt');
+      for (i = 0; goed && i < 4; i++) {
+        var vonk = document.createElement('span');
+        vonk.className = 'vonk'; vonk.innerHTML = i % 2 ? IK.fonkel : IK.ster;
+        vonk.style.left = m.style.left;
+        vonk.style.setProperty('--dx', (i * 1.6 - 2.4).toFixed(1) + 'rem');
+        vonk.style.animationDelay = (i * 0.06).toFixed(2) + 's';
+        m.parentNode.appendChild(vonk);
+        (function (el) { setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1100); })(vonk);
+      }
+    }
+    if (mee && mee.firstChild && rondje) {
+      var fig = mee.firstChild;
+      rondje.reeks = goed ? (rondje.reeks || 0) + 1 : 0;   // drie keer goed achter elkaar: een rondedansje
+      fig.classList.remove('juich', 'dans', 'troost');
+      void fig.offsetWidth;
+      fig.classList.add(!goed ? 'troost' : rondje.reeks % 3 === 0 ? 'dans' : 'juich');
+      for (i = 0; goed && i < 3; i++) {
+        var hart = document.createElement('span');
+        hart.className = 'meevonk'; hart.innerHTML = i === 1 ? IK.ster : IK.hart;
+        hart.style.setProperty('--dx', ((i - 1) * 1.5).toFixed(1) + 'em');
+        hart.style.setProperty('--dy', (-2.6 - (i % 2) * 0.8).toFixed(1) + 'em');
+        hart.style.animationDelay = (i * 0.08).toFixed(2) + 's';
+        mee.appendChild(hart);
+        (function (el) { setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1300); })(hart);
+      }
     }
   }
   function koppelStop() {
@@ -1318,7 +1434,9 @@
     ster: ikoon('<path transform="translate(1 1) scale(.46)" d="M50 6l13 28 31 4-23 21 6 31-27-15-27 15 6-31L6 38l31-4z" fill="#ffd166" stroke="#e0a100" stroke-width="5" stroke-linejoin="round"/>'),
     hart: ikoon('<path d="M24 41 C8 30 4 20 9 13 C13 8 20 9 24 15 C28 9 35 8 39 13 C44 20 40 30 24 41 Z" fill="#ff6fa8" stroke="#e0489a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 19 Q12 14 16.5 13.5" stroke="#ffd6e9" stroke-width="2.6" fill="none" stroke-linecap="round"/>'),
     fonkel: ikoon('<path d="M24 3 L28.5 19.5 L45 24 L28.5 28.5 L24 45 L19.5 28.5 L3 24 L19.5 19.5 Z" fill="#ffe27a" stroke="#e0a100" stroke-width="1.6" stroke-linejoin="round"/><path d="M39 5 l1.3 3.7 3.7 1.3 -3.7 1.3 -1.3 3.7 -1.3 -3.7 -3.7 -1.3 3.7 -1.3 Z" fill="#ffd166"/>'),
-    bloem: ikoon([0, 72, 144, 216, 288].map(function (h) { return '<circle cx="24" cy="12.5" r="9" fill="#ffb3d1" stroke="#ff8fc0" stroke-width="1.2" transform="rotate(' + h + ' 24 24)"/>'; }).join('') + '<circle cx="24" cy="24" r="6.5" fill="#ffd166" stroke="#e0a100" stroke-width="1"/>')
+    bloem: ikoon([0, 72, 144, 216, 288].map(function (h) { return '<circle cx="24" cy="12.5" r="9" fill="#ffb3d1" stroke="#ff8fc0" stroke-width="1.2" transform="rotate(' + h + ' 24 24)"/>'; }).join('') + '<circle cx="24" cy="24" r="6.5" fill="#ffd166" stroke="#e0a100" stroke-width="1"/>'),
+    noot: ikoon('<path d="M21 34 V9 L39 5 V29" fill="none" stroke="#8e5bd0" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/><path d="M21 15 L39 11" stroke="#8e5bd0" stroke-width="3.6"/>' +
+      '<ellipse cx="15" cy="35" rx="7.5" ry="5.6" fill="#8e5bd0" transform="rotate(-18 15 35)"/><ellipse cx="33" cy="30" rx="7.5" ry="5.6" fill="#8e5bd0" transform="rotate(-18 33 30)"/>')
   };
   // ---- de overige dingen, zelf getekend ----
   function fig(w, h, vak, inhoud) { return '<svg class="fig2" style="width:' + w + 'em;height:' + h + 'em" viewBox="' + vak + '" aria-hidden="true">' + inhoud + '</svg>'; }
@@ -1796,6 +1914,64 @@
     kroon: 'ding', diamant: 'ding', toverstaf: 'ding', cadeau: 'ding', schoentje: 'ding',
     regenboog: 'lucht', ballon: 'lucht', vlinder: 'lucht', fee: 'lucht', ster: 'lucht', maan: 'lucht', duif: 'lucht'
   };
+  // ---------- het kasteel reageert op tikken ----------
+  // Per ding: de beweging, het geluidje, wat er opspringt en (soms) de toonhoogte. Zo klinkt elke kat en elke bloem anders.
+  var REACTIE = {
+    kat: ['spring', 'miauw', 'hart', 1], poes: ['spring', 'miauw', 'hart', 1.22], zwartekat: ['spring', 'miauw', 'hart', 0.84],
+    eenhoorn: ['steiger', 'hinnik', 'ster'], prinses: ['spring', 'giechel', 'hart'], beer: ['wiebel', 'piepje', 'hart'],
+    konijn: ['huppel', 'boing', 'ster'], zwaan: ['wiebel', 'toet', 'fonkel'], vlinder: ['vlieg', 'fladder', 'bloem'], duif: ['vlieg', 'roekoe', 'hart'],
+    fee: ['draai', 'tover', 'ster'], toverstaf: ['fonkel', 'tover', 'ster'], regenboog: ['veer', 'boog', 'ster'],
+    ster: ['fonkel', 'pling', 'ster', 1.12], maan: ['wiebel', 'pling', 'fonkel', 0.75], diamant: ['fonkel', 'pling', 'fonkel', 1.33], kroon: ['fonkel', 'pling', 'fonkel', 1],
+    spiegel: ['fonkel', 'pling', 'fonkel', 0.89], schoentje: ['fonkel', 'pling', 'fonkel', 1.19], jurk: ['draai', 'pling', 'fonkel', 0.67], strik: ['wiebel', 'pling', 'hart', 0.94],
+    tulp: ['wiebel', 'pling', 'bloem', 0.5], roos: ['wiebel', 'pling', 'bloem', 0.56], zonnebloem: ['wiebel', 'pling', 'bloem', 0.63], bloesem: ['wiebel', 'pling', 'bloem', 0.67],
+    boeket: ['wiebel', 'pling', 'bloem', 0.75], plant: ['wiebel', 'pling', 'bloem', 0.42], paddenstoel: ['veer', 'boing', 'fonkel'],
+    ballon: ['spring', 'boing', 'ster'], bed: ['veer', 'plof', 'ster'], bank: ['veer', 'plof', 'hart'], tafel: ['schud', 'tok', ''],
+    piano: ['schud', 'piano', 'noot'], draaimolen: ['molen', 'molen', 'noot'], taart: ['uit', 'puf', ''], kaars: ['uit', 'puf', ''],
+    cadeau: ['schud', 'rammel', 'ster'], theepot: ['kantel', 'fluit', ''], cupcake: ['veer', 'pling', 'hart', 0.84], boeken: ['wiebel', 'tok', ''], schilderij: ['schommel', 'tok', '']
+  };
+  // hoe lang een beweging duurt, in milliseconden; daarna beweegt het ding weer zoals altijd
+  var DUUR = { spring: 700, steiger: 1000, huppel: 800, wiebel: 700, vlieg: 1500, draai: 900, fonkel: 700, veer: 600, schud: 500, molen: 2600, uit: 3500, kantel: 1100, schommel: 1200, wip: 500, sus: 1700, hup: 600 };
+  // sterretjes, hartjes, bloemen of nootjes die van een ding opspringen
+  function deeltjes(scene, p, soort, aantal) {
+    if (!soort) return;
+    for (var i = 0; i < aantal; i++) {
+      var s = document.createElement('span');
+      s.className = 'opspring'; s.innerHTML = IK[soort];
+      s.style.left = p[0] + '%'; s.style.top = p[1] + '%';
+      s.style.setProperty('--dx', ((i - (aantal - 1) / 2) * 1.3).toFixed(2) + 'em');
+      s.style.setProperty('--dy', (-2.7 - (i % 2) * 0.9).toFixed(2) + 'em');
+      s.style.animationDelay = (i * 0.07).toFixed(2) + 's';
+      scene.appendChild(s);
+      (function (el) { setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1500); })(s);
+    }
+  }
+  // Een tik op een ding: het beweegt en maakt zijn geluidje. Wie ergens op zit of ligt, blijft daarbij op zijn plek.
+  function reageer(id) {
+    var scene = $('#scene'), d = plaatDingen(), r = REACTIE[id];
+    if (!scene || !d[id] || !r) return;
+    var a = opAnker(id, d), anker = a && a !== 'troon' ? a : id, groep = ridders(anker, d);
+    var wie = [id], bij = id, beweging = r[0], aantal = 5;
+    if (anker === 'bed' && (id === 'bed' || inBed(id, 'bed')) && groep.some(function (x) { return inBed(x, 'bed'); })) {
+      // er slaapt iemand in bed: niet wakker maken, wel een slaapliedje
+      wie = [anker].concat(groep); bij = anker; beweging = 'sus'; r = ['sus', 'slaap', 'noot']; aantal = 3;
+    } else if (groep.length && (id === anker || anker === 'eenhoorn')) {
+      // een meubel of de eenhoorn met iemand erop: samen een sprongetje, zodat niemand eraf valt
+      wie = [anker].concat(groep); bij = anker; beweging = 'hup'; r = REACTIE[anker];
+    } else if (a && (beweging === 'spring' || beweging === 'huppel')) beweging = 'wip';   // wie zit of ligt, springt niet weg
+    var em = scene.getBoundingClientRect().width / 11, hup = em * (anker === 'eenhoorn' ? 0.3 : anker === 'tafel' ? 0.06 : 0.12);
+    wie.forEach(function (x) {
+      var el = scene.querySelector('[data-id="' + x + '"]');
+      if (!el) return;
+      Object.keys(DUUR).forEach(function (k) { el.classList.remove('r-' + k); });
+      void el.offsetWidth;   // de beweging opnieuw laten beginnen
+      if (beweging === 'hup') el.style.setProperty('--hup', hup.toFixed(1) + 'px');
+      el.classList.add('r-' + beweging, 'reageert');
+      clearTimeout(el.reactieTimer);
+      el.reactieTimer = setTimeout(function () { el.classList.remove('r-' + beweging, 'reageert'); }, DUUR[beweging]);
+    });
+    GELUID[r[1]](r[3]);
+    deeltjes(scene, d[bij], r[2], aantal);
+  }
   // Het maatje: een dier dat tijdens het rondje naar het kasteel loopt. Ze kiest het zelf uit de dieren die ze heeft.
   var MAATJES = ['kat', 'eenhoorn', 'poes', 'konijn', 'zwartekat', 'zwaan'];
   function vrijeMaatjes() { return SPULLEN.filter(function (x) { return heeft(x[0]) && MAATJES.indexOf(x[0]) >= 0; }); }
@@ -1894,7 +2070,7 @@
       var klasse = 'plek b-' + (stil ? 'rust' : (BEWEGING[id] || 'rust')) + (id === neer ? ' neer' : '');
       var stijl = ' style="left:' + p[0] + '%;top:' + p[1] + '%;font-size:' + schaalOp(id, d).toFixed(2) + 'em;animation-delay:-' + (nr * 0.7).toFixed(1) + 's"';
       return bewerk ? '<button class="' + klasse + ' sleep" data-id="' + id + '"' + stijl + ' aria-label="' + x[2] + '">' + beeld + '</button>'
-        : '<span class="' + klasse + '"' + stijl + '>' + beeld + '</span>';
+        : '<span class="' + klasse + '" data-id="' + id + '"' + stijl + '>' + beeld + '</span>';
     }).join('');
     return '<div class="scene' + (bewerk ? ' bewerk' : '') + (isBinnen() ? ' binnen' : '') + '" id="scene">' + (isBinnen() ? BINNEN_SVG : KASTEEL_SVG) + dingen +
       (!bewerk && !isBinnen() ? '<button class="deur" id="deur" aria-label="Naar binnen"></button>' : '') + '</div>';
@@ -1964,27 +2140,46 @@
         var id = el.getAttribute('data-id'), scene = $('#scene'), sx = ev.clientX, sy = ev.clientY, vanPlaat = el.classList.contains('plek');
         var maat = scene.getBoundingClientRect().width / 11 * (MAAT[id] || 1);
         var omhoog = ev.pointerType === 'touch' ? maat * 0.55 : 0;   // iets boven de vinger, anders ziet ze het ding niet
-        var zweef = document.createElement('div');
-        zweef.className = 'zweef'; zweef.innerHTML = spul(id)[1]; zweef.style.fontSize = maat + 'px';
-        document.body.appendChild(zweef);
-        el.classList.add('weg');
-        if (vanPlaat) ridders(id, plaatDingen()).forEach(function (r) { var re = scene.querySelector('[data-id="' + r + '"]'); if (re) re.classList.add('weg'); });
+        var zweef = null, wacht = null, laatste = ev;
+        function dichtbij(e) { return Math.abs(e.clientX - sx) < 8 && Math.abs(e.clientY - sy) < 8; }
+        // Wat op de plaat staat gaat pas mee als de vinger beweegt of even blijft liggen: een korte tik laat het ding
+        // op zijn plek reageren, zonder dat het eerst opspringt.
+        function pakOp() {
+          if (zweef) return;
+          clearTimeout(wacht);
+          zweef = document.createElement('div');
+          zweef.className = 'zweef'; zweef.innerHTML = spul(id)[1]; zweef.style.fontSize = maat + 'px';
+          document.body.appendChild(zweef);
+          el.classList.add('weg');
+          if (vanPlaat) ridders(id, plaatDingen()).forEach(function (r) { var re = scene.querySelector('[data-id="' + r + '"]'); if (re) re.classList.add('weg'); });
+          volg(laatste);
+        }
         function plek(e) {
           var r = scene.getBoundingClientRect(), x = e.clientX, y = e.clientY - omhoog;
           return { x: x, y: y, binnen: x >= r.left && x <= r.right && y >= r.top && y <= r.bottom, px: (x - r.left) / r.width * 100, py: (y - r.top) / r.height * 100 };
         }
         function volg(e) {
+          laatste = e;
+          if (!zweef) { if (!dichtbij(e)) pakOp(); return; }
           var p = plek(e);
           zweef.style.left = p.x + 'px'; zweef.style.top = p.y + 'px';
           if (p.binnen) scene.classList.add('boven'); else scene.classList.remove('boven');
         }
         function los(e) {
+          clearTimeout(wacht);
           el.onpointermove = el.onpointerup = el.onpointercancel = null;
-          if (zweef.parentNode) zweef.parentNode.removeChild(zweef);
+          var opgepakt = !!zweef;
+          if (opgepakt && zweef.parentNode) zweef.parentNode.removeChild(zweef);
+          scene.classList.remove('boven');
           bezig = false; neer = null;
-          if (e.type === 'pointerup' && vanPlaat && Math.abs(e.clientX - sx) < 8 && Math.abs(e.clientY - sy) < 8) {
-            if (id === 'prinses' && staat.kasteel.draagt.length) { neer = zetAf(plaatDingen()); piep(true); bewaar(); }
-          } else if (e.type === 'pointerup') {
+          if (e.type === 'pointerup' && vanPlaat && dichtbij(e)) {
+            // een tik: wat de figuur draagt gaat af; draagt de figuur niets, of is het een ander ding, dan reageert het
+            if (id === 'prinses' && staat.kasteel.draagt.length) { neer = zetAf(plaatDingen()); piep(true); bewaar(); teken(); return; }
+            if (opgepakt) teken();
+            reageer(id);
+            return;
+          }
+          if (e.type === 'pointerup') {
             var p = plek(e), d = plaatDingen();
             if (p.binnen) {
               d[id] = [Math.round(Math.min(95, Math.max(5, p.px)) * 10) / 10, Math.round(Math.min(93, Math.max(7, p.py)) * 10) / 10];
@@ -1997,11 +2192,11 @@
           }
           teken();
         }
-        volg(ev);
         try { el.setPointerCapture(ev.pointerId); } catch (e) { /* oudere browser: slepen werkt dan zolang de vinger op het ding blijft */ }
         el.onpointermove = volg;
         el.onpointerup = los;
         el.onpointercancel = los;
+        if (vanPlaat) wacht = setTimeout(pakOp, 300); else pakOp();
       };
     }
     teken();
@@ -2051,7 +2246,11 @@
     $('#start').onclick = startRondje;
     $('#ouders').onclick = poort;
     $('#inricht').onclick = inrichtScherm;
-    $('#plaat').onclick = inrichtScherm;
+    // een tik op een ding laat het reageren; een tik op de plaat zelf gaat naar het inrichten
+    $('#plaat').onclick = function (e) {
+      var el = e.target && e.target.closest ? e.target.closest('.plek') : null;
+      if (el && el.getAttribute('data-id')) reageer(el.getAttribute('data-id')); else inrichtScherm();
+    };
     $('#wissel').onclick = function () { wissel(); thuis(); };
     // tikken op de poort van het kasteel: naar binnen
     if ($('#deur')) $('#deur').onclick = function (e) { e.stopPropagation(); wissel(); thuis(); };
@@ -2194,7 +2393,9 @@
   if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
     navigator.serviceWorker.register('sw.js').catch(function () { });
   }
+  window.addEventListener('resize', plaatsMeedoen);
   window.LEERRONDJE = {
+    reageer: reageer, REACTIE: REACTIE, GELUID: GELUID, plaatsMeedoen: plaatsMeedoen, volgende: volgende,
     telhulp: telhulp, sommen: sommen, klanken: klanken, bekendeWoorden: bekendeWoorden, buren: buren, rijmdeel: rijmdeel,
     maakReeks: maakReeks, maakNietBij: maakNietBij, maakRondje: maakRondje, klok: klok, geldstuk: geldstuk, geldLos: geldLos, geldGretig: geldGretig, getalBuren: getalBuren, getallenlijn: getallenlijn, kiesStem: kiesStem, klaar: klaar, maatje: maatje, levelNu: levelNu, SPULLEN: SPULLEN, LEVEL_BIJ: LEVEL_BIJ, PLEKKEN: PLEKKEN,
     staat: function () { return staat; }, rondje: function () { return rondje; }
